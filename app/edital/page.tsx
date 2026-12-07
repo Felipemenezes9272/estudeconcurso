@@ -102,6 +102,17 @@ export default async function EditalPage() {
               {feitos} de {topicos.length} tópicos concluídos ({pct}%)
             </p>
 
+            <form action={excluirConcurso} className="acoes" style={{ marginBottom: 10 }}>
+              <input type="hidden" name="concurso_id" value={concurso.id} />
+              <BotaoConfirmar
+                className="perigo pequeno"
+                formNoValidate
+                mensagem={`Excluir o edital "${concurso.nome}" com todas as matérias, tópicos, revisões, cartões, erros e registros de estudo dele?`}
+              >
+                Excluir edital
+              </BotaoConfirmar>
+            </form>
+
             <details className="editar">
               <summary>Editar ou excluir concurso</summary>
               <form action={editarConcurso} className="stack">
