@@ -65,7 +65,7 @@ export default function ImportarEdital({ chaveConfigurada }: { chaveConfigurada:
     setTextos(materias.map((m) => m.topicos.join("\n")));
   }
 
-  function alterar(campo: "nome" | "banca" | "cargo" | "data_prova" | "site", valor: string) {
+  function alterar(campo: "nome" | "banca" | "cargo" | "data_prova" | "site" | "local", valor: string) {
     setEdital((atual) => (atual ? { ...atual, [campo]: valor } : atual));
   }
 
@@ -208,6 +208,14 @@ export default function ImportarEdital({ chaveConfigurada }: { chaveConfigurada:
             onChange={(e) => alterar("site", e.target.value)}
             placeholder="www.banca.org.br/concurso"
             inputMode="url"
+          />
+        </label>
+        <label>
+          Local do concurso (cidade, UF) para o mapa
+          <input
+            value={edital.local}
+            onChange={(e) => alterar("local", e.target.value)}
+            placeholder="Goiânia, GO"
           />
         </label>
         <div className="row">

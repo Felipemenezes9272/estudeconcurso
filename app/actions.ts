@@ -1,5 +1,6 @@
 "use server";
 
+import { geocodificar } from "@/lib/geocodificar";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,14 @@ function siteDoForm(formData: FormData): string | null {
   return site;
 }
 
+/** Campos de local do concurso: o texto e, se a busca achar, as coordenadas do mapa. */
+async function localDoTexto(local: string) {
+  const nome = local.trim().slice(0, 120);
+  if (!nome) return { local: null, latitude: null, longitude: null };
+  const c = await geocodificar(nome);
+  return { local: nome, latitude: c?.latitude ?? null, longitude: c?.longitude ?? null };
+}
+
 // ---------- Edital ----------
 
 export async function criarConcurso(formData: FormData) {
@@ -51,10 +60,11 @@ export async function criarConcurso(formData: FormData) {
     cargo: texto(formData, "cargo") || null,
     data_prova: texto(formData, "data_prova") || null,
     site_url: siteDoForm(formData),
+    ...(await localDoTexto(texto(formData, "local"))),
   });
   if (error) falhar(error.message);
 
-  revalidatePath("/edital");
+  revalidatePath("/", "layout");
 }
 
 /** Salva o edital revisado na tela de importação: concurso, matérias e tópicos. */
@@ -79,6 +89,7 @@ export async function importarEdital(formData: FormData) {
       cargo: edital.cargo || null,
       data_prova: edital.data_prova || null,
       site_url: edital.site || null,
+      ...(await localDoTexto(edital.local)),
     })
     .select("id")
     .single();
@@ -571,6 +582,7 @@ export async function editarConcurso(formData: FormData) {
       cargo: texto(formData, "cargo") || null,
       data_prova: texto(formData, "data_prova") || null,
       site_url: siteDoForm(formData),
+      ...(await localDoTexto(texto(formData, "local"))),
     })
     .eq("id", texto(formData, "concurso_id"));
   if (error) falhar(error.message);

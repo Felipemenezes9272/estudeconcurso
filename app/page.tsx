@@ -3,6 +3,7 @@ import ListaRevisoes from "@/components/ListaRevisoes";
 import { listarRevisoesPendentes } from "@/lib/consultas";
 import { distanciaTexto, ROTULO_EVENTO, type TipoEvento } from "@/lib/calendario";
 import Atalhos from "@/components/Atalhos";
+import MapaEditais, { type PontoMapa } from "@/components/MapaEditais";
 import { ApostilaArte } from "@/components/Ilustracoes";
 import {
   dataPorExtenso,
@@ -19,7 +20,7 @@ export default async function PainelPage() {
   const supabase = await createClient();
   const dataHoje = hoje();
 
-  const [revisoes, sessoes, totalTopicos, concluidos, questoes, cartoes, agenda] = await Promise.all([
+  const [revisoes, sessoes, totalTopicos, concluidos, questoes, cartoes, agenda, locais] = await Promise.all([
     listarRevisoesPendentes(supabase, dataHoje),
     supabase
       .from("sessoes_estudo")
@@ -49,7 +50,19 @@ export default async function PainelPage() {
       .lte("data", somarDias(dataHoje, 30))
       .order("data")
       .limit(4),
+    supabase
+      .from("concursos")
+      .select("id, nome, local, latitude, longitude")
+      .is("deleted_at", null)
+      .not("latitude", "is", null)
+      .not("longitude", "is", null),
   ]);
+  // Se o SQL da fase 12 não foi rodado, a consulta falha e o mapa simplesmente não aparece.
+  const pontosMapa: PontoMapa[] = locais.error
+    ? []
+    : ((locais.data ?? []) as { id: string; nome: string; local: string | null; latitude: number; longitude: number }[]).map(
+        (c) => ({ id: c.id, nome: c.nome, local: c.local ?? "", latitude: c.latitude, longitude: c.longitude }),
+      );
   // Se a tabela ainda não existir (SQL da fase 5 não rodado), a consulta devolve erro e não mostramos o aviso.
   const proximasDatas = agenda.error
     ? []
@@ -126,6 +139,13 @@ export default async function PainelPage() {
           ))}
         </ol>
       </section>
+
+      {pontosMapa.length > 0 && (
+        <section className="card" aria-label="Mapa dos editais">
+          <h2>Onde ficam os seus editais</h2>
+          <MapaEditais pontos={pontosMapa} />
+        </section>
+      )}
 
       <div className="grid">
         <div className={`stat${revisoes.length > 0 ? " destaque" : ""}`}>

@@ -25,6 +25,9 @@ type Concurso = {
   cargo: string | null;
   data_prova: string | null;
   site_url: string | null;
+  local: string | null;
+  latitude: number | null;
+  longitude: number | null;
   materias: Materia[];
 };
 
@@ -52,7 +55,7 @@ export default async function EditalPage() {
   const { data } = await supabase
     .from("concursos")
     .select(
-      "id, nome, banca, cargo, data_prova, site_url, materias(id, nome, peso, dificuldade, cargo, deleted_at, topicos(id, nome, status, ordem, deleted_at))",
+      "id, nome, banca, cargo, data_prova, site_url, local, latitude, longitude, materias(id, nome, peso, dificuldade, cargo, deleted_at, topicos(id, nome, status, ordem, deleted_at))",
     )
     .is("deleted_at", null)
     .order("created_at");
@@ -90,6 +93,12 @@ export default async function EditalPage() {
                 .filter(Boolean)
                 .join(" · ") || "Sem detalhes"}
             </p>
+            {concurso.local && (
+              <p className="muted" style={{ margin: "0 0 8px" }}>
+                Local: {concurso.local}
+                {concurso.latitude === null && " (não encontrei no mapa; confira o nome da cidade)"}
+              </p>
+            )}
             {concurso.site_url && (
               <p style={{ margin: "0 0 10px" }}>
                 <a href={concurso.site_url} target="_blank" rel="noopener noreferrer" className="botao">
@@ -145,6 +154,10 @@ export default async function EditalPage() {
                     placeholder="www.banca.org.br/concurso"
                     inputMode="url"
                   />
+                </label>
+                <label>
+                  Local (cidade, UF) para o mapa
+                  <input name="local" defaultValue={concurso.local ?? ""} placeholder="Goiânia, GO" />
                 </label>
                 <div className="acoes">
                   <button className="primario pequeno">Salvar alterações</button>
@@ -349,6 +362,10 @@ export default async function EditalPage() {
           <label>
             Site do concurso (opcional)
             <input name="site_url" placeholder="www.banca.org.br/concurso" inputMode="url" />
+          </label>
+          <label>
+            Local (cidade, UF) para o mapa (opcional)
+            <input name="local" placeholder="Goiânia, GO" />
           </label>
           <button className="primario">Criar concurso</button>
         </form>

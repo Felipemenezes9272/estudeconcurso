@@ -84,6 +84,8 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 
 - **Vaga pretendida:** cada matéria pode ter uma vaga (vazio = comum a todas). Quando o concurso tem 2 ou mais vagas, aparece o botão "Focar nesta vaga", que esconde as matérias das outras vagas. SQL: `supabase/fase11_vaga_materia.sql`.
 
+- **Mapa dos editais:** cada concurso pode ter um local (cidade, UF), que a IA sugere na importação. A tela inicial mostra um mapa com um ponto por edital (Leaflet + OpenStreetMap, gratuitos). SQL: `supabase/fase12_local_concurso.sql`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)

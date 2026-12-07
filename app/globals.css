@@ -2145,3 +2145,14 @@ html[data-modo="leitura"] .marca {
   border-radius: var(--raio);
   background: var(--campo);
 }
+
+.mapa-editais {
+  height: 320px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  overflow: hidden;
+  z-index: 0;
+}
+html[data-modo="escuro"] .mapa-editais .leaflet-tile-pane {
+  filter: brightness(0.8) contrast(1.05);
+}
