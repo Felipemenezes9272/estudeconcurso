@@ -6,6 +6,7 @@ import {
   editarConcurso,
   editarMateria,
   editarTopico,
+  escolherVaga,
   excluirConcurso,
   excluirMateria,
   excluirTopico,
@@ -16,7 +17,7 @@ import { dominioDe } from "@/lib/links";
 import { createClient } from "@/lib/supabase/server";
 
 type Topico = { id: string; nome: string; status: string; ordem: number };
-type Materia = { id: string; nome: string; peso: number; dificuldade: number; topicos: Topico[] };
+type Materia = { id: string; nome: string; peso: number; dificuldade: number; cargo: string | null; topicos: Topico[] };
 type Concurso = {
   id: string;
   nome: string;
@@ -51,7 +52,7 @@ export default async function EditalPage() {
   const { data } = await supabase
     .from("concursos")
     .select(
-      "id, nome, banca, cargo, data_prova, site_url, materias(id, nome, peso, dificuldade, deleted_at, topicos(id, nome, status, ordem, deleted_at))",
+      "id, nome, banca, cargo, data_prova, site_url, materias(id, nome, peso, dificuldade, cargo, deleted_at, topicos(id, nome, status, ordem, deleted_at))",
     )
     .is("deleted_at", null)
     .order("created_at");
@@ -77,6 +78,7 @@ export default async function EditalPage() {
 
       {concursos.map((concurso) => {
         const topicos = concurso.materias.flatMap((m) => m.topicos);
+        const vagas = [...new Set(concurso.materias.map((m) => m.cargo).filter((c): c is string => !!c))].sort();
         const feitos = topicos.filter((t) => t.status === "concluido").length;
         const pct = topicos.length > 0 ? Math.round((feitos / topicos.length) * 100) : 0;
 
@@ -158,12 +160,38 @@ export default async function EditalPage() {
               </form>
             </details>
 
+            {vagas.length > 1 && (
+              <form action={escolherVaga} className="stack vaga-escolha">
+                <input type="hidden" name="concurso_id" value={concurso.id} />
+                <strong>Este concurso tem {vagas.length} vagas. Qual você vai disputar?</strong>
+                <div className="row">
+                  <select name="vaga" required defaultValue="" aria-label="Vaga que vou disputar" style={{ flex: 1, minWidth: 200 }}>
+                    <option value="" disabled>
+                      Escolha a vaga
+                    </option>
+                    {vagas.map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                  <BotaoConfirmar
+                    className="primario pequeno"
+                    mensagem="Focar nesta vaga? As matérias das outras vagas (com revisões, cartões, erros e registros) saem das telas. As matérias comuns ficam."
+                  >
+                    Focar nesta vaga
+                  </BotaoConfirmar>
+                </div>
+              </form>
+            )}
+
             {concurso.materias.map((materia) => {
               const feitosMateria = materia.topicos.filter((t) => t.status === "concluido").length;
               return (
                 <details key={materia.id} style={{ marginTop: 12 }}>
                   <summary>
                     {materia.nome}{" "}
+                    {materia.cargo && <span className="tag">{materia.cargo}</span>}{" "}
                     <span className="muted">
                       ({feitosMateria}/{materia.topicos.length}) · peso {materia.peso} · dificuldade{" "}
                       {materia.dificuldade}
@@ -194,6 +222,10 @@ export default async function EditalPage() {
                           />
                         </label>
                       </div>
+                      <label>
+                        Vaga (deixe vazio se a matéria é comum a todas)
+                        <input name="vaga" defaultValue={materia.cargo ?? ""} list={`vagas-${concurso.id}`} />
+                      </label>
                       <div className="acoes">
                         <button className="primario pequeno">Salvar alterações</button>
                         <BotaoConfirmar
@@ -278,6 +310,15 @@ export default async function EditalPage() {
                   <input name="dificuldade" type="number" min={1} max={5} defaultValue={3} />
                 </label>
               </div>
+              <label>
+                Vaga (deixe vazio se a matéria é comum a todas)
+                <input name="vaga" list={`vagas-${concurso.id}`} />
+              </label>
+              <datalist id={`vagas-${concurso.id}`}>
+                {vagas.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
               <button className="pequeno">Adicionar matéria</button>
             </form>
           </section>

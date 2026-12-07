@@ -146,6 +146,7 @@ export async function criarMateria(formData: FormData) {
     nome,
     peso: Number.isNaN(peso) ? 1 : peso,
     dificuldade: Number.isNaN(dificuldade) ? 3 : dificuldade,
+    cargo: texto(formData, "vaga") || null,
   });
   if (error) falhar(error.message);
 
@@ -613,9 +614,37 @@ export async function editarMateria(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("materias")
-    .update({ nome, peso, dificuldade })
+    .update({ nome, peso, dificuldade, cargo: texto(formData, "vaga") || null })
     .eq("id", texto(formData, "materia_id"));
   if (error) falhar(error.message);
+
+  revalidatePath("/", "layout");
+}
+
+/**
+ * Foca numa vaga: esconde (exclusão lógica) as matérias das outras vagas e mantém as comuns
+ * (sem vaga) e as da vaga escolhida. O cargo do concurso passa a ser o escolhido.
+ */
+export async function escolherVaga(formData: FormData) {
+  const concursoId = texto(formData, "concurso_id");
+  const vaga = texto(formData, "vaga");
+  if (!vaga) falhar("Escolha a vaga.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("materias")
+    .select("id, cargo")
+    .eq("concurso_id", concursoId)
+    .is("deleted_at", null)
+    .not("cargo", "is", null);
+  if (error) falhar(error.message);
+  const outras = ((data ?? []) as { id: string; cargo: string }[])
+    .filter((m) => m.cargo !== vaga)
+    .map((m) => m.id);
+  await ocultarMaterias(supabase, outras);
+
+  const { error: erroCargo } = await supabase.from("concursos").update({ cargo: vaga }).eq("id", concursoId);
+  if (erroCargo) falhar(erroCargo.message);
 
   revalidatePath("/", "layout");
 }

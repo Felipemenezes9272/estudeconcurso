@@ -2137,3 +2137,11 @@ html[data-modo="leitura"] .marca {
 .previa p {
   margin-top: 0;
 }
+
+.vaga-escolha {
+  margin: 12px 0;
+  padding: 12px;
+  border: 2px dashed var(--marca-forte);
+  border-radius: var(--raio);
+  background: var(--campo);
+}

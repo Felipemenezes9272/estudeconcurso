@@ -82,6 +82,8 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 - Página **Configurações** (`/configuracoes`): tema Automático, Claro, Escuro ou Leitura; cor de destaque (azul, verde, violeta, grafite); tamanho do texto; menu expandido ou só ícones; fundo quadriculado e animações liga/desliga.
 - As escolhas ficam em um cookie (`estudos-prefs`) e o servidor já entrega a página no tema certo, sem piscar. A lógica está em `lib/preferencias.ts`.
 
+- **Vaga pretendida:** cada matéria pode ter uma vaga (vazio = comum a todas). Quando o concurso tem 2 ou mais vagas, aparece o botão "Focar nesta vaga", que esconde as matérias das outras vagas. SQL: `supabase/fase11_vaga_materia.sql`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)
