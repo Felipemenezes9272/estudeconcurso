@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import Nav from "@/components/Nav";
+import PaginaAnimada from "@/components/PaginaAnimada";
 import RegistrarSW from "@/components/RegistrarSW";
 import SubAbas from "@/components/SubAbas";
 import { carregarAvisos } from "@/lib/avisos-consulta";
 import { hoje } from "@/lib/datas";
+import { atributosDoTema, COOKIE_PREFERENCIAS, lerPreferencias } from "@/lib/preferencias";
 import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
 
@@ -24,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const tema = lerPreferencias((await cookies()).get(COOKIE_PREFERENCIAS)?.value);
 
   // Contador do sino. Qualquer falha na consulta não pode derrubar a página.
   let avisosNovos = 0;
@@ -36,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" {...atributosDoTema(tema)} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -47,10 +51,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <RegistrarSW />
-        {user && <Nav avisos={avisosNovos} />}
-        <div className="container">
-          {user && <SubAbas />}
-          {children}
+        <div className={user ? "app com-lateral" : "app"}>
+          {user && <Nav avisos={avisosNovos} />}
+          <main id="conteudo" className="conteudo">
+            <div className="container">
+              {user && <SubAbas />}
+              <PaginaAnimada>{children}</PaginaAnimada>
+            </div>
+          </main>
         </div>
       </body>
     </html>

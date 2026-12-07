@@ -76,6 +76,12 @@ Requer rodar `supabase/fase6_avisos.sql` uma vez no SQL Editor (sem ele, os avis
 
 Ainda fora do projeto, de propósito: notificações no celular (push) e modo offline.
 
+## Layout e temas
+
+- Menu lateral fixo no computador (com sub-abas da seção atual que abrem deslizando) e gaveta no celular. O botão "Recolher menu" deixa só os ícones.
+- Página **Configurações** (`/configuracoes`): tema Automático, Claro, Escuro ou Leitura; cor de destaque (azul, verde, violeta, grafite); tamanho do texto; menu expandido ou só ícones; fundo quadriculado e animações liga/desliga.
+- As escolhas ficam em um cookie (`estudos-prefs`) e o servidor já entrega a página no tema certo, sem piscar. A lógica está em `lib/preferencias.ts`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)

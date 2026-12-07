@@ -27,7 +27,7 @@ export default function SubAbas() {
           <span>{DESCRICAO[secao.id] ?? ""}</span>
         </div>
       </div>
-      <nav className="subabas" aria-label={`Seções de ${secao.rotulo}`}>
+      <nav className="subabas subabas-secao" aria-label={`Seções de ${secao.rotulo}`}>
       {secao.sub.map((aba) => {
         const ativa = subAbaAtiva(caminho, aba);
         return (
