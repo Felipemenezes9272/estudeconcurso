@@ -57,10 +57,11 @@ export const SECOES: Secao[] = [
     id: "revisoes",
     href: "/revisoes",
     rotulo: "Revisões",
-    prefixos: ["/revisoes", "/flashcards"],
+    prefixos: ["/revisoes", "/flashcards", "/jogo"],
     sub: [
       { href: "/revisoes", rotulo: "Revisões do dia" },
       { href: "/flashcards", rotulo: "Flashcards" },
+      { href: "/jogo", rotulo: "Arena de cartões (jogo)" },
     ],
   },
   { id: "agenda", href: "/calendario", rotulo: "Agenda", prefixos: ["/calendario"], sub: [] },

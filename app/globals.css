@@ -2378,3 +2378,178 @@ html[data-modo="escuro"] .mapa-editais .leaflet-tile-pane {
   transition: transform 0.15s ease-out;
   will-change: transform;
 }
+
+/* ---- Arena de Cartões (jogo) ---- */
+.arena-placar-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.barra {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--borda);
+  overflow: hidden;
+}
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--marca-forte);
+  transition: width 0.4s;
+}
+.arena-regras {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.arena-iniciar {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  font-size: 1.1rem;
+}
+.arena-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.arena-vidas {
+  display: inline-flex;
+  gap: 6px;
+}
+.arena-vidas i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--vermelho);
+  transition: background-color 0.2s, transform 0.2s;
+}
+.arena-vidas i.cheia {
+  background: var(--vermelho);
+}
+.arena-vidas i.vazia {
+  transform: scale(0.75);
+}
+.arena-combo {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--campo);
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+.arena-combo.quente {
+  background: var(--marca);
+  color: var(--sobre-marca);
+  animation: pulso 0.6s ease;
+}
+@keyframes pulso {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.arena-tempo {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--borda);
+  overflow: hidden;
+}
+.arena-tempo span {
+  display: block;
+  height: 100%;
+  background: var(--azul);
+  transition: width 0.1s linear, background-color 0.3s;
+}
+.arena-tempo.acabando span {
+  background: var(--vermelho);
+}
+.arena-contagem {
+  margin: 12px 0 4px;
+  font-size: 0.9rem;
+}
+.arena-pergunta {
+  margin: 0 0 16px;
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  line-height: 1.25;
+  animation: cabeca-entra 0.25s ease both;
+}
+.arena-opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.arena-opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.35;
+  transition: transform 0.12s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+.arena-opcao:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--azul);
+}
+.arena-tecla {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.arena-opcao.certa {
+  background: color-mix(in srgb, var(--verde) 18%, var(--card));
+  border-color: var(--verde);
+  opacity: 1;
+}
+.arena-opcao.errada {
+  background: color-mix(in srgb, var(--vermelho) 16%, var(--card));
+  border-color: var(--vermelho);
+  opacity: 1;
+  animation: tremer 0.4s ease;
+}
+.arena-opcao.apagada {
+  opacity: 0.55;
+}
+.arena-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  background: var(--campo);
+  animation: cabeca-entra 0.2s ease both;
+}
+.arena-feedback.ok {
+  border-left: 4px solid var(--verde);
+}
+.arena-feedback.erro {
+  border-left: 4px solid var(--vermelho);
+}
+.arena-feedback button {
+  margin-left: auto;
+}
+.arena-recorde {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--marca);
+  color: var(--sobre-marca);
+  font-weight: 800;
+  animation: pulso 0.8s ease 2;
+}

@@ -1085,3 +1085,29 @@ export async function criarFlashcardsEmLote(formData: FormData) {
   revalidatePath("/flashcards");
   redirect(`/estudo/topico?topico=${encodeURIComponent(topicoId)}&ok=cartoes&n=${cartoes.length}`);
 }
+
+// ---------- Arena de Cartões (jogo) ----------
+
+/** Guarda o resultado de uma partida. Chamada pelo jogo ao terminar; devolve se salvou (o jogo segue mesmo se falhar). */
+export async function salvarPartida(dados: {
+  pontos: number;
+  acertos: number;
+  total: number;
+  melhorCombo: number;
+}): Promise<{ ok: boolean }> {
+  const limitar = (n: number, max: number) => Math.max(0, Math.min(max, Math.floor(Number(n) || 0)));
+  const total = limitar(dados.total, 200);
+  const supabase = await createClient();
+  const { error } = await supabase.from("jogo_partidas").insert({
+    pontos: limitar(dados.pontos, 100000),
+    acertos: Math.min(limitar(dados.acertos, 200), total),
+    total,
+    melhor_combo: limitar(dados.melhorCombo, 200),
+  });
+  if (error) {
+    console.error("Não foi possível salvar a partida:", error.message);
+    return { ok: false };
+  }
+  revalidatePath("/jogo");
+  return { ok: true };
+}
