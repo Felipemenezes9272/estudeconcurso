@@ -3,7 +3,8 @@ import ListaRevisoes from "@/components/ListaRevisoes";
 import { listarRevisoesPendentes } from "@/lib/consultas";
 import { distanciaTexto, ROTULO_EVENTO, type TipoEvento } from "@/lib/calendario";
 import Atalhos from "@/components/Atalhos";
-import MapaEditais, { type PontoMapa } from "@/components/MapaEditais";
+import Mapa3D from "@/components/Mapa3D";
+import type { PontoMapa } from "@/components/MapaEditais";
 import { ApostilaArte } from "@/components/Ilustracoes";
 import {
   dataPorExtenso,
@@ -143,7 +144,7 @@ export default async function PainelPage() {
       {pontosMapa.length > 0 && (
         <section className="card" aria-label="Mapa dos editais">
           <h2>Onde ficam os seus editais</h2>
-          <MapaEditais pontos={pontosMapa} />
+          <Mapa3D pontos={pontosMapa} />
         </section>
       )}
 

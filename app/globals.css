@@ -2156,3 +2156,54 @@ html[data-modo="leitura"] .marca {
 html[data-modo="escuro"] .mapa-editais .leaflet-tile-pane {
   filter: brightness(0.8) contrast(1.05);
 }
+
+/* ---- Mapa 3D ---- */
+.mapa3d-barra,
+.mapa3d-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mapa3d-lista {
+  margin: 10px 0 0;
+}
+.mapa3d-barra button[aria-pressed="true"] {
+  background: var(--azul-suave);
+  border-color: var(--azul);
+}
+.mapa3d-quadro {
+  position: relative;
+}
+.mapa-editais.mapa3d {
+  height: 440px;
+}
+.mapa3d-carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+.mapa3d-dica {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+.pino-3d {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.maplibregl-popup-content {
+  color: #101936;
+}
+@media (max-width: 640px) {
+  .mapa-editais.mapa3d {
+    height: 340px;
+  }
+}
