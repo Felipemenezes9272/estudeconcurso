@@ -14,10 +14,17 @@ export async function entrar(formData: FormData) {
   redirect("/");
 }
 
+function traduzir(mensagem: string): string {
+  if (/already registered|already been registered/i.test(mensagem)) return "Este e-mail já tem conta. Use a aba Entrar.";
+  if (/valid email|invalid.*email/i.test(mensagem)) return "Esse e-mail não parece válido.";
+  if (/rate limit|too many/i.test(mensagem)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
+  return mensagem;
+}
+
 export async function criarConta(formData: FormData) {
   const senha = String(formData.get("senha") ?? "");
   if (senha.length < 6) {
-    redirect(`/login?erro=${encodeURIComponent("A senha precisa ter ao menos 6 caracteres.")}`);
+    redirect(`/login?modo=criar&erro=${encodeURIComponent("A senha precisa ter ao menos 6 caracteres.")}`);
   }
 
   const supabase = await createClient();
@@ -26,7 +33,7 @@ export async function criarConta(formData: FormData) {
     password: senha,
   });
 
-  if (error) redirect(`/login?erro=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`/login?modo=criar&erro=${encodeURIComponent(traduzir(error.message))}`);
 
   // Com confirmação de e-mail ligada no Supabase, ainda não há sessão.
   if (!data.session) {

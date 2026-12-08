@@ -2207,3 +2207,174 @@ html[data-modo="escuro"] .mapa-editais .leaflet-tile-pane {
     height: 340px;
   }
 }
+
+/* ---- Login moderno e interativo ---- */
+.entrada {
+  z-index: 1;
+}
+.entrada-cartao {
+  position: relative;
+  width: min(100%, 410px);
+  padding: 26px;
+  animation: cartao-entra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes cartao-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.abas-login {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+}
+.abas-login button {
+  position: relative;
+  z-index: 1;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--suave);
+  font-weight: 700;
+}
+.abas-login button.ativa {
+  color: var(--sobre-marca);
+}
+.abas-login button:hover:not(:disabled) {
+  border-color: transparent;
+}
+.aba-marca {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: var(--marca);
+  box-shadow: 0 2px 0 var(--marca-forte);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.aba-marca[data-pos="criar"] {
+  transform: translateX(100%);
+}
+.login-cabeca {
+  animation: cabeca-entra 0.3s ease both;
+}
+@keyframes cabeca-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.login-cabeca h2 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+.login-cabeca p {
+  margin: 0 0 16px;
+}
+.entrada-cartao .aviso.erro {
+  animation: tremer 0.4s ease;
+}
+@keyframes tremer {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.entrada-cartao input {
+  transition: border-color 0.15s, box-shadow 0.2s;
+}
+.entrada-cartao input:focus {
+  border-color: var(--azul);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--azul) 22%, transparent);
+  outline: none;
+}
+.botao-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  width: 100%;
+  font-size: 1.05rem;
+}
+.girando {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gira 0.7s linear infinite;
+}
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.aviso-caps {
+  margin: -4px 0 0;
+  color: var(--amarelo);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.forca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -4px;
+  font-size: 0.88rem;
+}
+.forca-barras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 120px;
+}
+.forca-barras span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--borda);
+  transition: background-color 0.25s;
+}
+.forca-barras[data-nivel="1"] span:nth-child(-n + 1) {
+  background: var(--vermelho);
+}
+.forca-barras[data-nivel="2"] span:nth-child(-n + 2) {
+  background: var(--marca-forte);
+}
+.forca-barras[data-nivel="3"] span:nth-child(-n + 3),
+.forca-barras[data-nivel="4"] span:nth-child(-n + 4) {
+  background: var(--verde);
+}
+.troca-modo {
+  margin: 16px 0 0;
+  text-align: center;
+}
+.arte-tilt {
+  perspective: 900px;
+}
+.arte-tilt-interno {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.15s ease-out;
+  will-change: transform;
+}

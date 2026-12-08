@@ -51,15 +51,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <RegistrarSW />
-        <div className={user ? "app com-lateral" : "app"}>
-          {user && <Nav avisos={avisosNovos} />}
-          <main id="conteudo" className="conteudo">
-            <div className="container">
-              {user && <SubAbas />}
-              <PaginaAnimada>{children}</PaginaAnimada>
-            </div>
-          </main>
-        </div>
+        {user ? (
+          <div className="app com-lateral">
+            <Nav avisos={avisosNovos} />
+            <main id="conteudo" className="conteudo">
+              <div className="container">
+                <SubAbas />
+                <PaginaAnimada>{children}</PaginaAnimada>
+              </div>
+            </main>
+          </div>
+        ) : (
+          // Sem sessão (tela de login): sem menu, sem container e sem animação de página.
+          children
+        )}
       </body>
     </html>
   );

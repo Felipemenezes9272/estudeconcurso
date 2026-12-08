@@ -1,13 +1,15 @@
-import CampoSenha from "@/components/CampoSenha";
+import ArteInterativa from "@/components/ArteInterativa";
+import FormLogin from "@/components/FormLogin";
 import { GabaritoArte, Logo } from "@/components/Ilustracoes";
-import { criarConta, entrar } from "./actions";
+
+export const metadata = { title: "Entrar · Estudos para Concursos" };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string; info?: string }>;
+  searchParams: Promise<{ erro?: string; info?: string; modo?: string }>;
 }) {
-  const { erro, info } = await searchParams;
+  const { erro, info, modo } = await searchParams;
 
   return (
     <main className="entrada">
@@ -18,38 +20,13 @@ export default async function LoginPage({
         </span>
         <h1>Edital, revisões e simulados em um só caderno.</h1>
         <p>Cada tópico que você conclui agenda as próprias revisões. Você só precisa abrir e estudar.</p>
-        <GabaritoArte className="entrada-ilustracao" />
+        <ArteInterativa>
+          <GabaritoArte className="entrada-ilustracao" />
+        </ArteInterativa>
       </section>
 
       <section className="entrada-form">
-        <div className="entrada-cartao">
-          <h2>Entre no seu caderno</h2>
-          <p className="muted" style={{ marginTop: 0 }}>
-            Primeira vez aqui? Preencha e toque em Criar conta.
-          </p>
-
-          {erro && <p className="aviso erro">{erro}</p>}
-          {info && <p className="aviso info">{info}</p>}
-
-          <form className="stack">
-            <label>
-              E-mail
-              <input name="email" type="email" autoComplete="email" required />
-            </label>
-            <label>
-              Senha
-              <CampoSenha />
-            </label>
-            <div className="row">
-              <button formAction={entrar} className="primario" style={{ flex: 1 }}>
-                Entrar
-              </button>
-              <button formAction={criarConta} style={{ flex: 1 }}>
-                Criar conta
-              </button>
-            </div>
-          </form>
-        </div>
+        <FormLogin erro={erro} info={info} modoInicial={modo === "criar" ? "criar" : "entrar"} />
       </section>
     </main>
   );
