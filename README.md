@@ -88,6 +88,8 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 
 - **Arena de Cartões (jogo):** em Revisões > Arena de cartões. Perguntas contra o relógio com os seus flashcards (4 respostas, 3 vidas, 15 s, combo até x5), recorde, nível e histórico. Não usa IA. SQL: `supabase/fase13_jogo.sql`.
 
+- **Estúdio de estudo e biblioteca:** em Estudo > Por tópico a IA monta resumo, aula completa, mapa mental interativo, Feynman, Cornell, macetes e questões comentadas. Tudo que você salva fica em Estudo > Minha biblioteca (busca e filtro por tipo). SQL: `supabase/fase14_tipo_conteudo.sql`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)

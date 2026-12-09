@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { pesquisarNaWeb } from "@/lib/gemini";
+import { gerarJsonDeTexto, pesquisarNaWeb } from "@/lib/gemini";
+import { ESQUEMA_MAPA, normalizarMapa } from "@/lib/mapa-mental";
+import { promptDoMapa, promptDoMetodo, ROTULO_TIPO } from "@/lib/metodos";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -27,6 +29,10 @@ export async function POST(request: Request) {
   const foco = typeof corpo.foco === "string" ? corpo.foco.trim().slice(0, 200) : "";
   if (!topicoId) return erro("Escolha um tópico.", 400);
   const aula = corpo.modo === "aula";
+  const metodo = ["feynman", "cornell", "macetes", "questoes"].includes(String(corpo.modo))
+    ? (corpo.modo as "feynman" | "cornell" | "macetes" | "questoes")
+    : null;
+  const mapa = corpo.modo === "mapa";
   const nivel = ["basico", "intermediario", "avancado"].includes(String(corpo.nivel)) ? String(corpo.nivel) : "intermediario";
   const duracao = [30, 60, 90].includes(Number(corpo.duracao)) ? Number(corpo.duracao) : 60;
   const rotuloNivel = { basico: "básico (quem está começando)", intermediario: "intermediário", avancado: "avançado (revisão aprofundada)" }[nivel as "basico"];
@@ -55,6 +61,21 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .join("\n");
 
+  // Mapa mental: JSON estruturado, sem pesquisa na web (barato e rápido).
+  if (mapa) {
+    const gerado = await gerarJsonDeTexto(promptDoMapa(contexto), ESQUEMA_MAPA, true);
+    if (!gerado.ok) return erro(gerado.erro, gerado.status);
+    const arvore = normalizarMapa(gerado.dados);
+    if (!arvore) return erro("A IA não devolveu um mapa aproveitável. Tente de novo.", 502);
+    return NextResponse.json({
+      titulo: `Mapa mental: ${t.nome}`,
+      texto: JSON.stringify(arvore),
+      fontes: [],
+      semWeb: true,
+      tipo: "mapa",
+    });
+  }
+
   const promptAula = `Você é um professor de cursinho para concursos públicos brasileiros. Pesquise na web e MONTE UMA AULA completa, pronta para estudar, sobre o tópico abaixo.
 
 ${contexto}
@@ -80,7 +101,12 @@ Regras:
 - Não repita o enunciado do pedido nem faça introdução; vá direto ao conteúdo.`;
 
   const semWeb = corpo.semWeb === true;
-  const resultado = await pesquisarNaWeb(aula ? promptAula : prompt, aula ? { 30: 8192, 60: 12288, 90: 16384 }[duracao as 30] : 6144, !semWeb);
+  const doMetodo = metodo ? promptDoMetodo(metodo, contexto) : null;
+  const resultado = await pesquisarNaWeb(
+    doMetodo ? doMetodo.prompt : aula ? promptAula : prompt,
+    doMetodo ? doMetodo.tokens : aula ? { 30: 8192, 60: 12288, 90: 16384 }[duracao as 30] : 6144,
+    !semWeb,
+  );
   if (!resultado.ok) {
     // Cota estourada: avisa a tela, que pode oferecer gerar sem a pesquisa na web.
     return NextResponse.json(
@@ -90,9 +116,10 @@ Regras:
   }
 
   return NextResponse.json({
-    titulo: aula ? `Aula: ${t.nome}` : t.nome,
+    titulo: metodo ? `${ROTULO_TIPO[metodo]}: ${t.nome}` : aula ? `Aula: ${t.nome}` : t.nome,
     texto: resultado.texto,
     fontes: resultado.fontes,
     semWeb,
+    tipo: metodo ?? (aula ? "aula" : "texto"),
   });
 }

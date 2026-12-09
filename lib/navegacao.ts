@@ -33,10 +33,11 @@ export const SECOES: Secao[] = [
     id: "estudo",
     href: "/estudo",
     rotulo: "Estudo",
-    prefixos: ["/estudo", "/prioridades", "/relatorios"],
+    prefixos: ["/estudo", "/prioridades", "/relatorios", "/biblioteca"],
     sub: [
       { href: "/estudo", rotulo: "Estudo de hoje", exato: true },
       { href: "/estudo/topico", rotulo: "Por tópico" },
+      { href: "/biblioteca", rotulo: "Minha biblioteca" },
       { href: "/estudo/semana", rotulo: "Retrospectiva da semana" },
       { href: "/prioridades", rotulo: "O que estudar primeiro" },
       { href: "/relatorios", rotulo: "Relatórios de evolução" },

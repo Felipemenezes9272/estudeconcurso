@@ -1,6 +1,8 @@
 "use server";
 
 import { geocodificar } from "@/lib/geocodificar";
+import { lerMapaSalvo } from "@/lib/mapa-mental";
+import { tipoConteudoValido } from "@/lib/metodos";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -1016,6 +1018,8 @@ export async function salvarConteudo(formData: FormData) {
   const titulo = texto(formData, "titulo").slice(0, 200);
   const conteudo = String(formData.get("texto") ?? "").trim().slice(0, 20000);
   if (!topicoId || !conteudo) falhar("Não há conteúdo para salvar.");
+  const tipo = tipoConteudoValido(texto(formData, "tipo"));
+  if (tipo === "mapa" && !lerMapaSalvo(conteudo)) falhar("O mapa mental está inválido. Gere de novo.");
 
   let fontes: { titulo: string; url: string }[] = [];
   try {
@@ -1036,10 +1040,11 @@ export async function salvarConteudo(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("conteudos_estudo")
-    .insert({ topico_id: topicoId, titulo: titulo || "Conteúdo", texto: conteudo, fontes });
+    .insert({ topico_id: topicoId, titulo: titulo || "Conteúdo", texto: conteudo, fontes, tipo });
   if (error) falhar(error.message);
 
   revalidatePath("/estudo/topico");
+  revalidatePath("/biblioteca");
   redirect(`/estudo/topico?topico=${encodeURIComponent(topicoId)}&ok=conteudo`);
 }
 
@@ -1054,7 +1059,9 @@ export async function excluirConteudo(formData: FormData) {
   if (error) falhar(error.message);
 
   revalidatePath("/estudo/topico");
-  redirect(`/estudo/topico?topico=${encodeURIComponent(topicoId)}`);
+  revalidatePath("/biblioteca");
+  const voltar = texto(formData, "voltar");
+  redirect(voltar.startsWith("/biblioteca") ? voltar : `/estudo/topico?topico=${encodeURIComponent(topicoId)}`);
 }
 
 export async function criarFlashcardsEmLote(formData: FormData) {

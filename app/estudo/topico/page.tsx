@@ -3,7 +3,8 @@ import { alterarStatusTopico, excluirConteudo, salvarAnotacao } from "@/app/acti
 import BotaoConfirmar from "@/components/BotaoConfirmar";
 import GerarCartoes from "@/components/GerarCartoes";
 import PesquisaIA from "@/components/PesquisaIA";
-import TextoEstudo from "@/components/TextoEstudo";
+import ConteudoView from "@/components/ConteudoView";
+import { ROTULO_TIPO, tipoConteudoValido } from "@/lib/metodos";
 import { listarTopicosParaSelecao } from "@/lib/consultas";
 import { formatarData, formatarMinutos, hoje } from "@/lib/datas";
 import { createClient } from "@/lib/supabase/server";
@@ -83,7 +84,7 @@ export default async function EstudoPorTopicoPage({
     supabase.from("anotacoes_topico").select("texto").eq("topico_id", escolhido.id).maybeSingle(),
     supabase
       .from("conteudos_estudo")
-      .select("id, titulo, texto, fontes, created_at")
+      .select("id, titulo, texto, fontes, tipo, created_at")
       .eq("topico_id", escolhido.id)
       .is("deleted_at", null)
       .order("created_at", { ascending: false }),
@@ -93,6 +94,7 @@ export default async function EstudoPorTopicoPage({
     titulo: string;
     texto: string;
     fontes: { titulo: string; url: string }[];
+    tipo: string;
     created_at: string;
   }[];
 
@@ -170,9 +172,9 @@ export default async function EstudoPorTopicoPage({
       </section>
 
       <section className="card">
-        <h2>Pesquisar e montar aula com IA</h2>
+        <h2>Montar material com IA</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          A IA pesquisa na web sobre este tópico e monta um resumo rápido ou uma aula completa (objetivos, desenvolvimento, exercícios com gabarito e roteiro de estudo). Salve o que for útil.
+          Escolha a metodologia: resumo, aula completa, mapa mental, Feynman, Cornell, macetes ou questões comentadas. Salve o que for útil: tudo fica na sua Biblioteca para estudar quando quiser.
         </p>
         <PesquisaIA topicoId={escolhido.id} />
       </section>
@@ -183,9 +185,10 @@ export default async function EstudoPorTopicoPage({
           {conteudos.map((c) => (
             <details key={c.id} style={{ marginTop: 8 }}>
               <summary>
-                {c.titulo} <span className="muted">· {formatarData(c.created_at.slice(0, 10))}</span>
+                {c.titulo} <span className="tag">{ROTULO_TIPO[tipoConteudoValido(c.tipo)]}</span>{" "}
+                <span className="muted">· {formatarData(c.created_at.slice(0, 10))}</span>
               </summary>
-              <TextoEstudo texto={c.texto} />
+              <ConteudoView tipo={c.tipo} texto={c.texto} />
               {c.fontes.length > 0 && (
                 <ul>
                   {c.fontes.map((f) => (
@@ -197,8 +200,12 @@ export default async function EstudoPorTopicoPage({
                   ))}
                 </ul>
               )}
-              <h3>Flashcards</h3>
-              <GerarCartoes conteudoId={c.id} topicoId={escolhido.id} />
+              {c.tipo !== "mapa" && (
+                <>
+                  <h3>Flashcards</h3>
+                  <GerarCartoes conteudoId={c.id} topicoId={escolhido.id} />
+                </>
+              )}
               <form action={excluirConteudo} className="acoes">
                 <input type="hidden" name="conteudo_id" value={c.id} />
                 <input type="hidden" name="topico_id" value={escolhido.id} />

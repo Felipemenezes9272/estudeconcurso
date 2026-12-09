@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { salvarConteudo } from "@/app/actions";
-import TextoEstudo from "@/components/TextoEstudo";
+import ConteudoView from "@/components/ConteudoView";
+import { DESCRICAO_TIPO, ROTULO_TIPO, TIPOS, type TipoConteudo } from "@/lib/metodos";
 
-type Resultado = { titulo: string; texto: string; fontes: { titulo: string; url: string }[]; semWeb?: boolean };
+type Resultado = { titulo: string; texto: string; fontes: { titulo: string; url: string }[]; semWeb?: boolean; tipo: TipoConteudo };
+
+const MODO_DA_API: Record<TipoConteudo, string> = {
+  texto: "resumo",
+  aula: "aula",
+  mapa: "mapa",
+  feynman: "feynman",
+  cornell: "cornell",
+  macetes: "macetes",
+  questoes: "questoes",
+};
 
 export default function PesquisaIA({ topicoId }: { topicoId: string }) {
   const [foco, setFoco] = useState("");
-  const [modo, setModo] = useState<"resumo" | "aula">("resumo");
+  const [metodo, setMetodo] = useState<TipoConteudo>("texto");
   const [nivel, setNivel] = useState("intermediario");
   const [duracao, setDuracao] = useState("60");
   const [naWeb, setNaWeb] = useState(true);
@@ -27,14 +38,14 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
       const resposta = await fetch("/api/pesquisa", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topico_id: topicoId, foco, modo, nivel, duracao: Number(duracao), semWeb: semWeb || !naWeb }),
+        body: JSON.stringify({ topico_id: topicoId, foco, modo: MODO_DA_API[metodo], nivel, duracao: Number(duracao), semWeb: semWeb || !naWeb }),
       });
       const json = (await resposta.json().catch(() => ({}))) as Partial<Resultado> & { erro?: string; podeSemWeb?: boolean };
       if (!resposta.ok || !json.texto) {
         setErro(json.erro ?? "Não foi possível pesquisar agora.");
         setPodeSemWeb(Boolean(json.podeSemWeb));
       } else {
-        setResultado({ titulo: json.titulo ?? "Conteúdo", texto: json.texto, fontes: json.fontes ?? [], semWeb: json.semWeb });
+        setResultado({ titulo: json.titulo ?? "Conteúdo", texto: json.texto, fontes: json.fontes ?? [], semWeb: json.semWeb, tipo: json.tipo ?? metodo });
       }
     } catch {
       setErro("Falha de conexão. Verifique a internet e tente de novo.");
@@ -44,30 +55,24 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
 
   return (
     <div className="stack">
-      <nav className="subabas" aria-label="O que montar">
-        <a
-          href="#resumo"
-          className={modo === "resumo" ? "ativa" : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            if (!buscando) setModo("resumo");
-          }}
-        >
-          Resumo rápido
-        </a>
-        <a
-          href="#aula"
-          className={modo === "aula" ? "ativa" : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            if (!buscando) setModo("aula");
-          }}
-        >
-          Montar aula completa
-        </a>
-      </nav>
+      <div className="metodos" role="radiogroup" aria-label="Metodologia de estudo">
+        {TIPOS.map((t) => (
+          <label key={t} className={`metodo${metodo === t ? " marcada" : ""}`}>
+            <input
+              type="radio"
+              name="metodo"
+              value={t}
+              checked={metodo === t}
+              onChange={() => !buscando && setMetodo(t)}
+              disabled={buscando}
+            />
+            <span className="metodo-nome">{ROTULO_TIPO[t]}</span>
+            <span className="metodo-desc">{DESCRICAO_TIPO[t]}</span>
+          </label>
+        ))}
+      </div>
 
-      {modo === "aula" && (
+      {metodo === "aula" && (
         <div className="row">
           <label style={{ flex: 1, minWidth: 150 }}>
             Nível
@@ -89,8 +94,15 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
       )}
 
       <label style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <input type="checkbox" checked={naWeb} onChange={(e) => setNaWeb(e.target.checked)} disabled={buscando} />
-        Pesquisar na web (traz fontes, mas gasta mais da cota gratuita)
+        <input
+          type="checkbox"
+          checked={naWeb && metodo !== "mapa"}
+          onChange={(e) => setNaWeb(e.target.checked)}
+          disabled={buscando || metodo === "mapa"}
+        />
+        {metodo === "mapa"
+          ? "Mapa mental não usa pesquisa na web (é rápido e gasta pouco da cota)"
+          : "Pesquisar na web (traz fontes, mas gasta mais da cota gratuita)"}
       </label>
 
       <form onSubmit={pesquisar} className="row">
@@ -106,12 +118,10 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
         </label>
         <button className="primario" disabled={buscando}>
           {buscando
-            ? modo === "aula"
+            ? metodo === "aula"
               ? "Montando a aula… (pode levar 1 a 2 minutos)"
-              : "Pesquisando…"
-            : modo === "aula"
-              ? "Montar aula com IA"
-              : "Pesquisar com IA"}
+              : "Gerando…"
+            : `Gerar ${ROTULO_TIPO[metodo].toLowerCase()} com IA`}
         </button>
       </form>
 
@@ -131,7 +141,7 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
 
       {resultado && (
         <article className="card">
-          <TextoEstudo texto={resultado.texto} />
+          <ConteudoView tipo={resultado.tipo} texto={resultado.texto} />
           {resultado.fontes.length > 0 && (
             <>
               <h3>Fontes consultadas</h3>
@@ -158,6 +168,7 @@ export default function PesquisaIA({ topicoId }: { topicoId: string }) {
             <input type="hidden" name="topico_id" value={topicoId} />
             <input type="hidden" name="titulo" value={foco ? `${resultado.titulo} — ${foco}` : resultado.titulo} />
             <input type="hidden" name="texto" value={resultado.texto} />
+            <input type="hidden" name="tipo" value={resultado.tipo} />
             <input type="hidden" name="fontes" value={JSON.stringify(resultado.fontes)} />
             <button className="primario">Salvar conteúdo</button>
             <button type="button" onClick={() => setResultado(null)}>
