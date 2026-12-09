@@ -84,7 +84,7 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 
 - **Vaga pretendida:** cada matéria pode ter uma vaga (vazio = comum a todas). Quando o concurso tem 2 ou mais vagas, aparece o botão "Focar nesta vaga", que esconde as matérias das outras vagas. SQL: `supabase/fase11_vaga_materia.sql`.
 
-- **Mapa dos editais:** cada concurso pode ter um local (cidade, UF), que a IA sugere na importação. A tela inicial mostra um mapa com um ponto por edital em 3D (MapLibre GL + OpenFreeMap, gratuitos): inclinar e girar, giro automático, globo, ir para cada edital e tela cheia; sem WebGL cai no mapa plano (Leaflet + OpenStreetMap). SQL: `supabase/fase12_local_concurso.sql`.
+- **Mapa dos editais:** cada concurso pode ter um local (cidade, UF), que a IA sugere na importação. A tela inicial mostra um mapa com um ponto por edital em 3D com imagem de satélite real (Esri World Imagery), relevo 3D e voo de entrada (MapLibre GL; alternativa vetorial com prédios 3D da OpenFreeMap; tudo gratuito): inclinar e girar, giro automático, globo, ir para cada edital e tela cheia; sem WebGL cai no mapa plano (Leaflet + OpenStreetMap). SQL: `supabase/fase12_local_concurso.sql`.
 
 - **Arena de Cartões (jogo):** em Revisões > Arena de cartões. Perguntas contra o relógio com os seus flashcards (4 respostas, 3 vidas, 15 s, combo até x5), recorde, nível e histórico. Não usa IA. SQL: `supabase/fase13_jogo.sql`.
 

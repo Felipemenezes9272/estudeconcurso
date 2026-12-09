@@ -2176,7 +2176,7 @@ html[data-modo="escuro"] .mapa-editais .leaflet-tile-pane {
   position: relative;
 }
 .mapa-editais.mapa3d {
-  height: 440px;
+  height: 540px;
 }
 .mapa3d-carregando {
   position: absolute;

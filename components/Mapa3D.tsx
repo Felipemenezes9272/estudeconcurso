@@ -3,10 +3,46 @@
 import { useEffect, useRef, useState } from "react";
 import MapaEditais, { type PontoMapa } from "@/components/MapaEditais";
 
-// Mapa 3D com MapLibre GL (CDN) e mapas vetoriais gratuitos da OpenFreeMap (sem chave).
+// Mapa imersivo com MapLibre GL (CDN): imagem de satélite real (Esri World Imagery), relevo 3D (AWS Terrain Tiles)
+// e, como alternativa, o mapa vetorial com prédios 3D (OpenFreeMap). Tudo gratuito e sem chave.
 // Se o navegador não tiver WebGL ou algo não carregar, cai no mapa plano (Leaflet).
 const BASE = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist";
-const ESTILO = "https://tiles.openfreemap.org/styles/liberty";
+const ESTILO_VETORIAL = "https://tiles.openfreemap.org/styles/liberty";
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+
+function estiloSatelite(relevo: boolean, rotulos: boolean): object {
+  return {
+    version: 8,
+    sources: {
+      satelite: {
+        type: "raster",
+        tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Imagens © Esri, Maxar, Earthstar Geographics e a comunidade GIS",
+      },
+      nomes: {
+        type: "raster",
+        tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`],
+        tileSize: 256,
+        maxzoom: 19,
+      },
+      relevo: {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        encoding: "terrarium",
+        tileSize: 256,
+        maxzoom: 14,
+        attribution: "Relevo: Mapzen / AWS Terrain Tiles",
+      },
+    },
+    layers: [
+      { id: "satelite", type: "raster", source: "satelite" },
+      { id: "nomes", type: "raster", source: "nomes", layout: { visibility: rotulos ? "visible" : "none" } },
+    ],
+    ...(relevo ? { terrain: { source: "relevo", exaggeration: 1.5 } } : {}),
+  };
+}
 
 type Marcador = { setLngLat: (p: [number, number]) => Marcador; setPopup: (p: unknown) => Marcador; addTo: (m: Mapa) => Marcador; remove: () => void };
 type Mapa = {
@@ -19,6 +55,10 @@ type Mapa = {
   getPitch: () => number;
   getBearing: () => number;
   setProjection: (p: object) => void;
+  setStyle: (s: object | string, o?: object) => void;
+  setTerrain: (t: object | null) => void;
+  setLayoutProperty: (camada: string, prop: string, valor: unknown) => void;
+  getLayer: (id: string) => unknown;
   scrollZoom: { enable: () => void; disable: () => void };
   isMoving: () => boolean;
   remove: () => void;
@@ -70,6 +110,9 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
   const [pronto, setPronto] = useState(false);
   const [em3d, setEm3d] = useState(true);
   const [globo, setGlobo] = useState(false);
+  const [satelite, setSatelite] = useState(true);
+  const [relevo, setRelevo] = useState(true);
+  const [nomes, setNomes] = useState(true);
   const [gira, setGira] = useState(false);
   const [zoomRoda, setZoomRoda] = useState(false);
 
@@ -84,11 +127,12 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
         const cor = getComputedStyle(document.documentElement).getPropertyValue("--acento").trim() || "#1b3fd1";
         mapa = new ml.Map({
           container: alvo.current,
-          style: ESTILO,
-          center: [pontos[0].longitude, pontos[0].latitude],
-          zoom: 10,
-          pitch: 60,
-          bearing: -20,
+          style: estiloSatelite(true, true),
+          // Começa olhando o Brasil de longe e voa até os editais quando o mapa carrega.
+          center: [-52, -14],
+          zoom: 3.2,
+          pitch: 0,
+          bearing: 0,
           maxPitch: 80,
           cooperativeGestures: true,
         });
@@ -110,11 +154,24 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
           marcadores.push(m);
         }
 
-        if (pontos.length > 1) {
-          const limites = new ml.LngLatBounds();
-          for (const p of pontos) limites.extend([p.longitude, p.latitude]);
-          mapa.fitBounds(limites, { padding: 70, maxZoom: 10, pitch: 60, duration: 0 });
-        }
+        const voarParaOsEditais = () => {
+          if (!mapa || cancelado) return;
+          if (pontos.length > 1) {
+            const limites = new ml.LngLatBounds();
+            for (const p of pontos) limites.extend([p.longitude, p.latitude]);
+            mapa.fitBounds(limites, { padding: 80, maxZoom: 11, pitch: 60, bearing: -20, duration: 4500 });
+          } else {
+            mapa.flyTo({
+              center: [pontos[0].longitude, pontos[0].latitude],
+              zoom: 12.5,
+              pitch: 65,
+              bearing: -20,
+              duration: 4500,
+              essential: true,
+            });
+          }
+        };
+        mapa.once("load", voarParaOsEditais);
 
         // Rotação automática: gira devagar enquanto ligada e a pessoa não está mexendo no mapa.
         const girar = () => {
@@ -143,9 +200,40 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
     setEm3d(novo);
     mapaRef.current?.easeTo({ pitch: novo ? 60 : 0, bearing: novo ? -20 : 0, duration: 900 });
   }
+  function alternarSatelite() {
+    const novo = !satelite;
+    setSatelite(novo);
+    const m = mapaRef.current;
+    if (!m) return;
+    if (novo) m.setStyle(estiloSatelite(relevo && !globo, nomes));
+    else m.setStyle(ESTILO_VETORIAL);
+    // Trocar de estilo volta a projeção ao normal; reaplica o globo se estiver ligado.
+    if (globo) {
+      m.once("style.load", () => {
+        try {
+          m.setProjection({ type: "globe" });
+        } catch {
+          /* sem globo nesta versão */
+        }
+      });
+    }
+  }
+  function alternarRelevo() {
+    const novo = !relevo;
+    setRelevo(novo);
+    // Relevo só existe no satélite e no mapa plano (o globo não suporta relevo ainda).
+    if (satelite && !globo) mapaRef.current?.setTerrain(novo ? { source: "relevo", exaggeration: 1.5 } : null);
+  }
+  function alternarNomes() {
+    const novo = !nomes;
+    setNomes(novo);
+    const m = mapaRef.current;
+    if (m && satelite && m.getLayer("nomes")) m.setLayoutProperty("nomes", "visibility", novo ? "visible" : "none");
+  }
   function alternarGlobo() {
     const novo = !globo;
     setGlobo(novo);
+    if (satelite) mapaRef.current?.setTerrain(!novo && relevo ? { source: "relevo", exaggeration: 1.5 } : null);
     try {
       mapaRef.current?.setProjection({ type: novo ? "globe" : "mercator" });
     } catch {
@@ -185,8 +273,21 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
   return (
     <div>
       <div className="mapa3d-barra" role="toolbar" aria-label="Controles do mapa">
+        <button type="button" className="pequeno" aria-pressed={satelite} onClick={alternarSatelite}>
+          {satelite ? "Satélite: ligado" : "Satélite: desligado"}
+        </button>
+        {satelite && (
+          <>
+            <button type="button" className="pequeno" aria-pressed={relevo} onClick={alternarRelevo}>
+              {relevo ? "Relevo 3D: ligado" : "Relevo 3D: desligado"}
+            </button>
+            <button type="button" className="pequeno" aria-pressed={nomes} onClick={alternarNomes}>
+              {nomes ? "Nomes dos lugares: ligado" : "Nomes dos lugares: desligado"}
+            </button>
+          </>
+        )}
         <button type="button" className="pequeno" aria-pressed={em3d} onClick={alternar3d}>
-          {em3d ? "Vista 3D: ligada" : "Vista 3D: desligada"}
+          {em3d ? "Inclinado" : "Visto de cima"}
         </button>
         <button type="button" className="pequeno" aria-pressed={gira} onClick={alternarGiro}>
           {gira ? "Parar giro" : "Girar mapa"}
@@ -199,8 +300,8 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
         </button>
       </div>
       <div className="mapa3d-quadro">
-        <div ref={alvo} className="mapa-editais mapa3d" role="region" aria-label="Mapa 3D com o local de cada edital" />
-        {!pronto && <p className="mapa3d-carregando muted">Carregando o mapa 3D…</p>}
+        <div ref={alvo} className="mapa-editais mapa3d" role="region" aria-label="Mapa de satélite em 3D com o local de cada edital" />
+        {!pronto && <p className="mapa3d-carregando muted">Carregando o mapa de satélite…</p>}
       </div>
       <div className="mapa3d-lista">
         {pontos.map((p) => (
@@ -210,7 +311,8 @@ export default function Mapa3D({ pontos }: { pontos: PontoMapa[] }) {
         ))}
       </div>
       <p className="muted mapa3d-dica">
-        Arraste para mover, Ctrl + arrastar (ou dois dedos) para inclinar e girar. Aproxime para ver os prédios em 3D.
+        Arraste para mover, Ctrl + arrastar (ou dois dedos) para inclinar e girar. Aproxime para ver ruas e relevo em 3D. No mapa
+        vetorial, os prédios aparecem em 3D.
       </p>
     </div>
   );
