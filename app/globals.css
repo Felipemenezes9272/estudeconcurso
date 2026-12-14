@@ -2792,3 +2792,72 @@ html[data-modo="escuro"] .mm-n1 > .mm-titulo {
   background: var(--marca);
   color: var(--sobre-marca);
 }
+
+/* ---- Confiança nas respostas ---- */
+.confianca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.confianca legend {
+  float: left;
+  margin: 0 8px 0 0;
+  padding: 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.confianca-opcao {
+  position: relative;
+  display: inline-flex;
+}
+.confianca-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.confianca-opcao span {
+  padding: 6px 12px;
+  border: 2px solid var(--borda);
+  border-radius: 99px;
+  background: var(--campo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.confianca-opcao input:checked + span {
+  border-color: var(--azul);
+  background: var(--azul-suave);
+}
+.confianca-opcao input:focus-visible + span {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+.confianca-nota {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--borda);
+  border-radius: 0 8px 8px 0;
+  background: var(--campo);
+  font-size: 0.92rem;
+}
+.quad-domina {
+  border-left: 4px solid var(--verde);
+}
+.quad-sorte {
+  border-left: 4px solid var(--marca-forte);
+}
+.quad-lacuna {
+  border-left: 4px solid var(--azul);
+}
+.quad-perigo {
+  border-left: 4px solid var(--vermelho);
+}
+.quadrantes {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}

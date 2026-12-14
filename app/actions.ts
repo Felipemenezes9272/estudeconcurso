@@ -2,6 +2,7 @@
 
 import { geocodificar } from "@/lib/geocodificar";
 import { guardarQuestoesNoBanco } from "@/lib/banco-servidor";
+import { lerConfianca, quadranteDaQuestao } from "@/lib/confianca";
 import { chaveDaQuestao, limitarQuantidadeBanco, MIN_SIMULADO_BANCO, normalizarExtraidas, sortear } from "@/lib/banco-questoes";
 import { lerMapaSalvo } from "@/lib/mapa-mental";
 import { tipoConteudoValido } from "@/lib/metodos";
@@ -811,7 +812,7 @@ export async function finalizarSimulado(formData: FormData) {
 
   const { data: simulado, error } = await supabase
     .from("simulados")
-    .select("id, topico_id, finalizado_em")
+    .select("id, titulo, topico_id, finalizado_em")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
@@ -821,11 +822,11 @@ export async function finalizarSimulado(formData: FormData) {
 
   const { data: lista, error: erroQuestoes } = await supabase
     .from("simulado_questoes")
-    .select("id, correta, alternativas")
+    .select("id, enunciado, correta, alternativas")
     .eq("simulado_id", id)
     .order("ordem");
   if (erroQuestoes) falhar(erroQuestoes.message);
-  const questoes = (lista ?? []) as { id: string; correta: number; alternativas: unknown[] }[];
+  const questoes = (lista ?? []) as { id: string; enunciado: string; correta: number; alternativas: string[] }[];
 
   // Respostas vêm como r_<id da questão> = índice da alternativa; em branco = sem resposta.
   const respostas = questoes.map((q) => {
@@ -835,12 +836,33 @@ export async function finalizarSimulado(formData: FormData) {
     return Number.isInteger(n) && n >= 0 && n < q.alternativas.length ? n : null;
   });
 
+  // Confiança marcada antes de responder: c_<id da questão> = 0 (chutei), 1 (em dúvida) ou 2 (certeza).
+  const confiancas = questoes.map((q) => lerConfianca(formData.get(`c_${q.id}`)));
+
   for (let i = 0; i < questoes.length; i++) {
     const { error: erroResposta } = await supabase
       .from("simulado_questoes")
-      .update({ resposta: respostas[i] })
+      .update({ resposta: respostas[i], confianca: confiancas[i] })
       .eq("id", questoes[i].id);
     if (erroResposta) falhar(erroResposta.message);
+  }
+
+  // Errou com certeza = conceito mal fixado: vai para o caderno de erros do tópico (se o simulado tiver tópico).
+  if (simulado.topico_id) {
+    const perigosas = questoes.filter(
+      (q, i) => quadranteDaQuestao({ correta: q.correta, resposta: respostas[i], confianca: confiancas[i] }) === "perigo",
+    );
+    if (perigosas.length > 0) {
+      await supabase.from("erros").insert(
+        perigosas.map((q) => ({
+          topico_id: simulado.topico_id,
+          data: hoje(),
+          enunciado: q.enunciado.slice(0, 600),
+          motivo: "lacuna",
+          anotacao: `Errou com certeza no simulado "${simulado.titulo}". Resposta certa: ${q.alternativas[q.correta] ?? ""}`.slice(0, 500),
+        })),
+      );
+    }
   }
 
   const acertos = contarAcertos(questoes, respostas);
@@ -870,7 +892,7 @@ export async function refazerSimulado(formData: FormData) {
 
   const { error: e1 } = await supabase
     .from("simulado_questoes")
-    .update({ resposta: null })
+    .update({ resposta: null, confianca: null })
     .eq("simulado_id", id);
   if (e1) falhar(e1.message);
   const { error: e2 } = await supabase

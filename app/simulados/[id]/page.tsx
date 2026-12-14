@@ -1,6 +1,16 @@
 import { notFound } from "next/navigation";
 import { excluirSimulado, finalizarSimulado, refazerSimulado } from "@/app/actions";
 import BotaoConfirmar from "@/components/BotaoConfirmar";
+import {
+  DICA_QUADRANTE,
+  leituraDaCalibragem,
+  quadranteDaQuestao,
+  ROTULO_CONFIANCA,
+  ROTULO_QUADRANTE,
+  resumirConfianca,
+  type Confianca,
+  type Quadrante,
+} from "@/lib/confianca";
 import { LETRAS } from "@/lib/simulados";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,6 +23,7 @@ type Questao = {
   correta?: number;
   explicacao?: string | null;
   resposta?: number | null;
+  confianca?: Confianca | null;
 };
 
 export default async function SimuladoPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +43,7 @@ export default async function SimuladoPage({ params }: { params: Promise<{ id: s
     .from("simulado_questoes")
     .select(
       corrigido
-        ? "id, ordem, enunciado, alternativas, correta, explicacao, resposta"
+        ? "id, ordem, enunciado, alternativas, correta, explicacao, resposta, confianca"
         : "id, ordem, enunciado, alternativas",
     )
     .eq("simulado_id", id)
@@ -40,6 +51,11 @@ export default async function SimuladoPage({ params }: { params: Promise<{ id: s
   const questoes = (data ?? []) as unknown as Questao[];
 
   const rotulo = (i: number) => (simulado.tipo === "certo_errado" ? "" : `${LETRAS[i]}) `);
+  const resumo = corrigido
+    ? resumirConfianca(
+        questoes.map((q) => ({ correta: q.correta ?? -1, resposta: q.resposta ?? null, confianca: q.confianca ?? null })),
+      )
+    : null;
   const pct = simulado.total > 0 ? Math.round(((simulado.acertos ?? 0) / simulado.total) * 100) : 0;
 
   return (
@@ -56,6 +72,23 @@ export default async function SimuladoPage({ params }: { params: Promise<{ id: s
               </div>
             </div>
           </div>
+          {resumo && (
+            <>
+              <h3>Confiança nas respostas</h3>
+              <div className="grid quadrantes">
+                {(["domina", "sorte", "lacuna", "perigo"] as Quadrante[]).map((k) => (
+                  <div key={k} className={`stat quad-${k}`}>
+                    <div className="valor">{resumo.contagem[k]}</div>
+                    <div className="rotulo">{ROTULO_QUADRANTE[k]}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                {leituraDaCalibragem(resumo)}
+                {resumo.informadas > 0 && resumo.acertoComCerteza !== null && ` Com certeza você acertou ${resumo.acertoComCerteza}%.`}
+              </p>
+            </>
+          )}
           <div className="acoes" style={{ marginTop: 12 }}>
             <form action={refazerSimulado}>
               <input type="hidden" name="simulado_id" value={simulado.id} />
@@ -91,6 +124,21 @@ export default async function SimuladoPage({ params }: { params: Promise<{ id: s
             {q.resposta === null || q.resposta === undefined ? (
               <p className="muted">Você não respondeu esta questão.</p>
             ) : null}
+            {(() => {
+              const quad = quadranteDaQuestao({
+                correta: q.correta ?? -1,
+                resposta: q.resposta ?? null,
+                confianca: q.confianca ?? null,
+              });
+              return quad ? (
+                <p className={`confianca-nota quad-${quad}`}>
+                  <strong>
+                    {ROTULO_CONFIANCA[q.confianca as Confianca]} · {ROTULO_QUADRANTE[quad]}.
+                  </strong>{" "}
+                  {DICA_QUADRANTE[quad]}
+                </p>
+              ) : null;
+            })()}
             {q.explicacao && (
               <p className="aviso info" style={{ marginBottom: 0 }}>
                 {q.explicacao}
@@ -117,10 +165,22 @@ export default async function SimuladoPage({ params }: { params: Promise<{ id: s
                   </label>
                 ))}
               </div>
+              <fieldset className="confianca">
+                <legend>Quanto você tem de certeza?</legend>
+                {([0, 1, 2] as Confianca[]).map((c) => (
+                  <label key={c} className="confianca-opcao">
+                    <input type="radio" name={`c_${q.id}`} value={c} />
+                    <span>{ROTULO_CONFIANCA[c]}</span>
+                  </label>
+                ))}
+              </fieldset>
             </section>
           ))}
           <button className="primario">Finalizar e ver o resultado</button>
-          <p className="muted">Questões em branco contam como erradas.</p>
+          <p className="muted">
+            Questões em branco contam como erradas. Marcar a confiança é opcional, mas mostra no fim quais acertos foram
+            sorte e em quais erros você tinha certeza.
+          </p>
         </form>
       )}
 
