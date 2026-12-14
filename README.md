@@ -90,6 +90,8 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 
 - **Estúdio de estudo e biblioteca:** em Estudo > Por tópico a IA monta resumo, aula completa, mapa mental interativo, Feynman, Cornell, macetes e questões comentadas. Tudo que você salva fica em Estudo > Minha biblioteca (busca e filtro por tipo). SQL: `supabase/fase14_tipo_conteudo.sql`.
 
+- **Banco de questões:** em Questões > Banco de questões. Anexe PDFs de provas ou listas, a IA copia as questões (e o gabarito, quando houver) para você conferir e salvar; depois monte simulados sorteando questões do banco, sem gastar IA. Questões repetidas são ignoradas. SQL: `supabase/fase15_banco_questoes.sql`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)

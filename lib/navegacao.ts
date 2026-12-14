@@ -50,7 +50,8 @@ export const SECOES: Secao[] = [
     prefixos: ["/questoes", "/simulados", "/erros"],
     sub: [
       { href: "/questoes", rotulo: "Registrar questões" },
-      { href: "/simulados", rotulo: "Simulados com IA" },
+      { href: "/simulados", rotulo: "Simulados com IA", exato: true },
+      { href: "/simulados/banco", rotulo: "Banco de questões" },
       { href: "/erros", rotulo: "Caderno de erros" },
     ],
   },

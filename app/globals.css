@@ -2744,3 +2744,51 @@ html[data-modo="escuro"] .mm-n1 > .mm-titulo {
     display: none;
   }
 }
+
+/* ---- Banco de questões ---- */
+.questao-importada {
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--campo);
+}
+.questao-importada.desmarcada {
+  opacity: 0.5;
+}
+.questao-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.questao-topo input {
+  width: 20px;
+  height: 20px;
+}
+.questao-enunciado {
+  margin: 8px 0;
+  white-space: pre-line;
+}
+.questao-alternativas {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.questao-alternativas li {
+  margin: 3px 0;
+}
+.questao-alternativas li.correta {
+  font-weight: 700;
+  color: var(--verde);
+}
+.questao-gabarito {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  max-width: 260px;
+}
+.tag.aviso-tag {
+  margin-left: 6px;
+  background: var(--marca);
+  color: var(--sobre-marca);
+}

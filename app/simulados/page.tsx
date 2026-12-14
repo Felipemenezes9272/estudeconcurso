@@ -46,6 +46,9 @@ export default async function SimuladosPage() {
     <>
       <h1>Simulados</h1>
       <p className="subtitulo">Envie um PDF e a IA monta questões só com o conteúdo dele.</p>
+      <p>
+        Já tem PDFs com questões prontas? Use o <Link href="/simulados/banco">banco de questões</Link>.
+      </p>
 
       <section className="card">
         <h2>Novo simulado</h2>

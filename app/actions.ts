@@ -1,6 +1,7 @@
 "use server";
 
 import { geocodificar } from "@/lib/geocodificar";
+import { chaveDaQuestao, limitarQuantidadeBanco, MIN_SIMULADO_BANCO, normalizarExtraidas, sortear } from "@/lib/banco-questoes";
 import { lerMapaSalvo } from "@/lib/mapa-mental";
 import { tipoConteudoValido } from "@/lib/metodos";
 import { revalidatePath } from "next/cache";
@@ -1117,4 +1118,127 @@ export async function salvarPartida(dados: {
   }
   revalidatePath("/jogo");
   return { ok: true };
+}
+
+// ---------- Banco de questões ----------
+
+export async function salvarQuestoesBanco(formData: FormData) {
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(String(formData.get("questoes") ?? "[]"));
+  } catch {
+    falhar("Questões inválidas.");
+  }
+  const { questoes } = normalizarExtraidas({ questoes: bruto }, 60);
+  if (questoes.length === 0) falhar("Nenhuma questão válida para salvar.");
+
+  const fonte = texto(formData, "fonte").slice(0, 150) || null;
+  const topicoId = texto(formData, "topico_id") || null;
+  const supabase = await createClient();
+
+  // Evita salvar de novo uma questão que já está no banco.
+  const { data: existentes } = await supabase
+    .from("banco_questoes")
+    .select("chave")
+    .is("deleted_at", null)
+    .limit(20000);
+  const jaTem = new Set(((existentes ?? []) as { chave: string }[]).map((e) => e.chave));
+  const novas = questoes.filter((q) => !jaTem.has(chaveDaQuestao(q.enunciado)));
+
+  if (novas.length > 0) {
+    const { error } = await supabase.from("banco_questoes").insert(
+      novas.map((q) => ({
+        topico_id: topicoId,
+        fonte,
+        tipo: q.tipo,
+        enunciado: q.enunciado,
+        alternativas: q.alternativas,
+        correta: q.correta,
+        gabarito_pdf: q.gabaritoPdf,
+        explicacao: q.explicacao || null,
+        chave: chaveDaQuestao(q.enunciado),
+      })),
+    );
+    if (error) falhar(error.message);
+  }
+
+  revalidatePath("/simulados/banco");
+  redirect(`/simulados/banco?salvas=${novas.length}&repetidas=${questoes.length - novas.length}`);
+}
+
+export async function excluirQuestaoBanco(formData: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("banco_questoes")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", texto(formData, "questao_id"));
+  if (error) falhar(error.message);
+  revalidatePath("/simulados/banco");
+  const voltar = texto(formData, "voltar");
+  redirect(voltar.startsWith("/simulados/banco") ? voltar : "/simulados/banco");
+}
+
+/** Monta um simulado sorteando questões do banco (sem usar IA). */
+export async function montarSimuladoDoBanco(formData: FormData) {
+  const tipo = texto(formData, "tipo") === "certo_errado" ? "certo_errado" : "multipla";
+  const quantidade = limitarQuantidadeBanco(formData.get("quantidade"));
+  const topicoId = texto(formData, "topico_id");
+  const fonte = texto(formData, "fonte");
+  const titulo = texto(formData, "titulo").slice(0, 150);
+
+  const supabase = await createClient();
+  let consulta = supabase
+    .from("banco_questoes")
+    .select("id, enunciado, alternativas, correta, explicacao")
+    .is("deleted_at", null)
+    .eq("tipo", tipo)
+    .limit(5000);
+  if (topicoId) consulta = consulta.eq("topico_id", topicoId);
+  if (fonte) consulta = consulta.eq("fonte", fonte);
+  const { data, error } = await consulta;
+  if (error) falhar(error.message);
+
+  const disponiveis = (data ?? []) as {
+    id: string;
+    enunciado: string;
+    alternativas: string[];
+    correta: number;
+    explicacao: string | null;
+  }[];
+  if (disponiveis.length < MIN_SIMULADO_BANCO) {
+    falhar(
+      `Só há ${disponiveis.length} ${disponiveis.length === 1 ? "questão" : "questões"} no banco com esses filtros; são necessárias pelo menos ${MIN_SIMULADO_BANCO}.`,
+    );
+  }
+  const escolhidas = sortear(disponiveis, quantidade);
+
+  const { data: simulado, error: erroSimulado } = await supabase
+    .from("simulados")
+    .insert({
+      titulo: titulo || `Simulado do banco (${escolhidas.length} questões)`,
+      topico_id: topicoId || null,
+      tipo,
+      total: escolhidas.length,
+    })
+    .select("id")
+    .single();
+  if (erroSimulado || !simulado) falhar(erroSimulado?.message ?? "Não consegui criar o simulado.");
+
+  const { error: erroQuestoes } = await supabase.from("simulado_questoes").insert(
+    escolhidas.map((q, i) => ({
+      simulado_id: simulado.id,
+      ordem: i,
+      enunciado: q.enunciado,
+      alternativas: q.alternativas,
+      correta: q.correta,
+      explicacao: q.explicacao,
+    })),
+  );
+  if (erroQuestoes) {
+    await supabase.from("simulados").delete().eq("id", simulado.id);
+    falhar(erroQuestoes.message);
+  }
+
+  revalidatePath("/simulados");
+  redirect(`/simulados/${simulado.id}`);
 }
