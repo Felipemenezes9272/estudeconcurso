@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardarQuestoesNoBanco } from "@/lib/banco-servidor";
 import { gerarJsonDeTexto } from "@/lib/gemini";
 import { carregarEntradasPrioridade } from "@/lib/consultas";
 import { hoje, somarDias } from "@/lib/datas";
@@ -106,6 +107,9 @@ Regras:
     await supabase.from("simulados").delete().eq("id", simulado.id);
     return erro(erroQuestoes.message, 500);
   }
+
+  // Toda questão gerada pela IA também vai para o banco de questões.
+  await guardarQuestoesNoBanco(supabase, gerado.questoes, { tipo: "multipla", fonte: "Quiz do dia" });
 
   return NextResponse.json({ id: simulado.id });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardarQuestoesNoBanco } from "@/lib/banco-servidor";
 import { extrairJsonDoPdf, lerPdf } from "@/lib/gemini";
 import {
   ESQUEMA_SIMULADO,
@@ -89,6 +90,13 @@ export async function POST(request: Request) {
     await supabase.from("simulados").delete().eq("id", simulado.id);
     return erro(erroQuestoes.message, 500);
   }
+
+  // Toda questão gerada pela IA também vai para o banco de questões.
+  await guardarQuestoesNoBanco(supabase, gerado.questoes, {
+    tipo,
+    fonte: tituloInformado || gerado.titulo || "Simulado",
+    topicoId: topicoId || null,
+  });
 
   return NextResponse.json({ id: simulado.id, total: gerado.questoes.length });
 }

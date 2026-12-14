@@ -1,6 +1,7 @@
 "use server";
 
 import { geocodificar } from "@/lib/geocodificar";
+import { guardarQuestoesNoBanco } from "@/lib/banco-servidor";
 import { chaveDaQuestao, limitarQuantidadeBanco, MIN_SIMULADO_BANCO, normalizarExtraidas, sortear } from "@/lib/banco-questoes";
 import { lerMapaSalvo } from "@/lib/mapa-mental";
 import { tipoConteudoValido } from "@/lib/metodos";
@@ -1241,4 +1242,37 @@ export async function montarSimuladoDoBanco(formData: FormData) {
 
   revalidatePath("/simulados");
   redirect(`/simulados/${simulado.id}`);
+}
+
+/** Traz para o banco as questões dos simulados e quizzes que a IA já tinha gerado antes desta função existir. */
+export async function importarQuestoesDeSimulados() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("simulado_questoes")
+    .select("enunciado, alternativas, correta, explicacao, simulados(titulo, tipo, topico_id, deleted_at)")
+    .limit(5000);
+  if (error) falhar(error.message);
+
+  type Linha = {
+    enunciado: string;
+    alternativas: string[];
+    correta: number;
+    explicacao: string | null;
+    simulados: { titulo: string; tipo: "multipla" | "certo_errado"; topico_id: string | null; deleted_at: string | null } | null;
+  };
+  let novas = 0;
+  const grupos = new Map<string, { tipo: "multipla" | "certo_errado"; fonte: string; topicoId: string | null; itens: Linha[] }>();
+  for (const l of (data ?? []) as unknown as Linha[]) {
+    if (!l.simulados || l.simulados.deleted_at) continue;
+    const chave = `${l.simulados.tipo}|${l.simulados.titulo}|${l.simulados.topico_id ?? ""}`;
+    const g = grupos.get(chave) ?? { tipo: l.simulados.tipo, fonte: l.simulados.titulo, topicoId: l.simulados.topico_id, itens: [] };
+    g.itens.push(l);
+    grupos.set(chave, g);
+  }
+  for (const g of grupos.values()) {
+    novas += await guardarQuestoesNoBanco(supabase, g.itens, { tipo: g.tipo, fonte: g.fonte, topicoId: g.topicoId });
+  }
+
+  revalidatePath("/simulados/banco");
+  redirect(`/simulados/banco?salvas=${novas}&repetidas=0`);
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { excluirQuestaoBanco, montarSimuladoDoBanco } from "@/app/actions";
+import { excluirQuestaoBanco, importarQuestoesDeSimulados, montarSimuladoDoBanco } from "@/app/actions";
 import BotaoConfirmar from "@/components/BotaoConfirmar";
 import ImportarQuestoes from "@/components/ImportarQuestoes";
 import { MAX_SIMULADO_BANCO, MIN_SIMULADO_BANCO } from "@/lib/banco-questoes";
@@ -18,6 +18,7 @@ type Linha = {
   alternativas: string[];
   correta: number;
   gabarito_pdf: boolean;
+  origem: string | null;
   topicos: { nome: string; materias: { nome: string } | null } | null;
 };
 
@@ -33,7 +34,7 @@ export default async function BancoPage({
     listarTopicosParaSelecao(supabase),
     supabase
       .from("banco_questoes")
-      .select("id, topico_id, fonte, tipo, enunciado, alternativas, correta, gabarito_pdf, topicos(nome, materias(nome))")
+      .select("id, topico_id, fonte, tipo, enunciado, alternativas, correta, gabarito_pdf, origem, topicos(nome, materias(nome))")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(2000),
@@ -67,7 +68,8 @@ export default async function BancoPage({
     <>
       <h1>Banco de questões</h1>
       <p className="subtitulo">
-        Anexe PDFs de provas e listas, guarde as questões aqui e monte simulados com elas, sem gastar IA.
+        Anexe PDFs de provas e listas, guarde as questões aqui e monte simulados com elas, sem gastar IA. As questões
+        geradas pela IA (simulados e quiz do dia) também entram aqui automaticamente.
       </p>
 
       {salvas !== undefined && (
@@ -144,6 +146,9 @@ export default async function BancoPage({
         <h2>
           Questões no banco <span className="muted">({todas.length})</span>
         </h2>
+        <form action={importarQuestoesDeSimulados} className="acoes">
+          <button className="pequeno">Trazer questões dos simulados e quizzes que a IA já gerou</button>
+        </form>
         {todas.length === 0 ? (
           <p className="vazio">Nenhuma questão ainda. Importe um PDF acima.</p>
         ) : (
@@ -177,7 +182,11 @@ export default async function BancoPage({
                   {q.enunciado.slice(0, 110)}
                   {q.enunciado.length > 110 ? "…" : ""}{" "}
                   <span className="tag">{q.tipo === "certo_errado" ? "C/E" : "ME"}</span>
-                  {!q.gabarito_pdf && <span className="tag aviso-tag">gabarito da IA</span>}
+                  {q.origem === "ia" ? (
+                    <span className="tag">gerada por IA</span>
+                  ) : (
+                    !q.gabarito_pdf && <span className="tag aviso-tag">gabarito da IA</span>
+                  )}
                 </summary>
                 <p className="questao-enunciado">{q.enunciado}</p>
                 <ul className="questao-alternativas">
