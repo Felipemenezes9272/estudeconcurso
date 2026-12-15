@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: "Estudos para Concursos",
   description: "Edital, revisões e desempenho em um só lugar.",
   manifest: "/manifest.webmanifest",
+  other: { google: "notranslate" },
 };
 
 export const viewport: Viewport = {
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang="pt-BR" {...atributosDoTema(tema)} suppressHydrationWarning>
+    <html lang="pt-BR" translate="no" {...atributosDoTema(tema)} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
