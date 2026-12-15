@@ -53,7 +53,7 @@ export default async function PainelPage() {
       .limit(4),
     supabase
       .from("concursos")
-      .select("id, nome, local, latitude, longitude")
+      .select("id, nome, banca, cargo, data_prova, local, latitude, longitude")
       .is("deleted_at", null)
       .not("latitude", "is", null)
       .not("longitude", "is", null),
@@ -61,9 +61,25 @@ export default async function PainelPage() {
   // Se o SQL da fase 12 não foi rodado, a consulta falha e o mapa simplesmente não aparece.
   const pontosMapa: PontoMapa[] = locais.error
     ? []
-    : ((locais.data ?? []) as { id: string; nome: string; local: string | null; latitude: number; longitude: number }[]).map(
-        (c) => ({ id: c.id, nome: c.nome, local: c.local ?? "", latitude: c.latitude, longitude: c.longitude }),
-      );
+    : ((locais.data ?? []) as {
+        id: string;
+        nome: string;
+        banca: string | null;
+        cargo: string | null;
+        data_prova: string | null;
+        local: string | null;
+        latitude: number;
+        longitude: number;
+      }[]).map((c) => ({
+        id: c.id,
+        nome: c.nome,
+        local: c.local ?? "",
+        latitude: c.latitude,
+        longitude: c.longitude,
+        banca: c.banca,
+        cargo: c.cargo,
+        dataProva: c.data_prova,
+      }));
   // Se a tabela ainda não existir (SQL da fase 5 não rodado), a consulta devolve erro e não mostramos o aviso.
   const proximasDatas = agenda.error
     ? []

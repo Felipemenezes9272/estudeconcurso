@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type PontoMapa = { id: string; nome: string; local: string; latitude: number; longitude: number };
+export type PontoMapa = {
+  id: string;
+  nome: string;
+  local: string;
+  latitude: number;
+  longitude: number;
+  banca?: string | null;
+  cargo?: string | null;
+  dataProva?: string | null;
+};
 
 // Leaflet vem de um CDN (sem pacote no projeto) e os mapas do OpenStreetMap, ambos gratuitos.
 const VERSAO = "1.9.4";
