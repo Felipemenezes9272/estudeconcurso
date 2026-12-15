@@ -2,6 +2,7 @@
 
 import { geocodificar } from "@/lib/geocodificar";
 import { guardarQuestoesNoBanco } from "@/lib/banco-servidor";
+import { lerDiasSemana } from "@/lib/plano-prova";
 import { lerConfianca, quadranteDaQuestao } from "@/lib/confianca";
 import { chaveDaQuestao, limitarQuantidadeBanco, MIN_SIMULADO_BANCO, normalizarExtraidas, sortear } from "@/lib/banco-questoes";
 import { lerMapaSalvo } from "@/lib/mapa-mental";
@@ -1297,4 +1298,44 @@ export async function importarQuestoesDeSimulados() {
 
   revalidatePath("/simulados/banco");
   redirect(`/simulados/banco?salvas=${novas}&repetidas=0`);
+}
+
+// ---------- Plano de estudo até a prova ----------
+
+export async function salvarPlanoProva(formData: FormData) {
+  const concursoId = texto(formData, "concurso_id");
+  if (!concursoId) falhar("Escolha o concurso.");
+  const dataProva = texto(formData, "data_prova");
+  if (dataProva && !/^\d{4}-\d{2}-\d{2}$/.test(dataProva)) falhar("Informe uma data de prova válida.");
+
+  const dias = lerDiasSemana(formData.getAll("dias"));
+  if (dias.length === 0) falhar("Marque pelo menos um dia da semana para estudar.");
+  const minutos = inteiro(formData, "minutos_dia");
+  if (!(minutos >= 15 && minutos <= 960)) falhar("O tempo por dia deve ficar entre 15 e 960 minutos.");
+  const margem = inteiro(formData, "margem_final");
+  if (!(margem >= 0 && margem <= 60)) falhar("A revisão final deve ter entre 0 e 60 dias.");
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) falhar("Faça login para continuar.");
+
+  if (dataProva) {
+    const { error } = await supabase.from("concursos").update({ data_prova: dataProva }).eq("id", concursoId);
+    if (error) falhar(error.message);
+  }
+  const { error } = await supabase.from("planos_prova").upsert(
+    {
+      user_id: auth.user.id,
+      concurso_id: concursoId,
+      dias_semana: dias,
+      minutos_dia: minutos,
+      margem_final: margem,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "concurso_id" },
+  );
+  if (error) falhar(error.message);
+
+  revalidatePath("/", "layout");
+  redirect(`/estudo/plano?concurso=${encodeURIComponent(concursoId)}&ok=1`);
 }

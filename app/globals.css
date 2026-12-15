@@ -2861,3 +2861,67 @@ html[data-modo="escuro"] .mm-n1 > .mm-titulo {
 .quadrantes {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
+
+/* ---- Plano até a prova ---- */
+.dias-semana {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dias-semana legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.dia-opcao {
+  position: relative;
+  display: inline-flex;
+}
+.dia-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.dia-opcao span {
+  min-width: 52px;
+  padding: 8px 12px;
+  border: 2px solid var(--borda);
+  border-radius: 10px;
+  background: var(--campo);
+  font-weight: 700;
+  text-align: center;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.dia-opcao input:checked + span {
+  border-color: var(--azul);
+  background: var(--azul-suave);
+}
+.dia-opcao input:focus-visible + span {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+.plano-dia {
+  margin: 10px 0 0 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--borda);
+}
+.plano-dia ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.plano-no-prazo {
+  border-left: 4px solid var(--verde);
+}
+.plano-apertado {
+  border-left: 4px solid var(--marca-forte);
+}
+.plano-inviavel {
+  border-left: 4px solid var(--vermelho);
+}

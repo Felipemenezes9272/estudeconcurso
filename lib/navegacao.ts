@@ -36,6 +36,7 @@ export const SECOES: Secao[] = [
     prefixos: ["/estudo", "/prioridades", "/relatorios", "/biblioteca"],
     sub: [
       { href: "/estudo", rotulo: "Estudo de hoje", exato: true },
+      { href: "/estudo/plano", rotulo: "Plano até a prova" },
       { href: "/estudo/topico", rotulo: "Por tópico" },
       { href: "/biblioteca", rotulo: "Minha biblioteca" },
       { href: "/estudo/semana", rotulo: "Retrospectiva da semana" },

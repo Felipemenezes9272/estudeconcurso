@@ -92,6 +92,9 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 
 - **Banco de questões:** em Questões > Banco de questões. Anexe PDFs de provas ou listas, a IA copia as questões (e o gabarito, quando houver) para você conferir e salvar; depois monte simulados sorteando questões do banco, sem gastar IA. Questões repetidas são ignoradas. Toda questão gerada pela IA (simulados a partir de PDF e quiz do dia) também é guardada no banco; um botão traz as geradas antes disso. SQL: `supabase/fase15_banco_questoes.sql` e `supabase/fase16_origem_questao.sql`.
 
+- **Confiança antes de responder:** nos simulados, marque Chutei / Em dúvida / Tenho certeza em cada questão. O resultado mostra quatro quadrantes (acertou com certeza, acerto frágil, errou sabendo, errou com certeza); erros com certeza vão para o caderno de erros e a calibragem aparece nos relatórios. SQL: `supabase/fase17_confianca.sql`.
+- **Plano até a prova:** em Estudo > Plano até a prova. Informe a data, os dias da semana e os minutos por dia; o sistema distribui os tópicos que faltam por prioridade, reserva dias de revisão final e avisa se não cabe. É recalculado a cada visita. SQL: `supabase/fase18_plano_prova.sql`.
+
 ## Como colocar para rodar
 
 ### 1. Banco de dados (Supabase)
