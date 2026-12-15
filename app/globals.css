@@ -3207,3 +3207,22 @@ html[data-modo="escuro"] .mm-n1 > .mm-titulo {
 .plano-inviavel {
   border-left: 4px solid var(--vermelho);
 }
+
+/* Caixa de seleção: texto legível em qualquer tema e sem cortar palavras na lista aberta. */
+select {
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select option,
+select optgroup {
+  background: var(--card);
+  color: var(--texto);
+  white-space: normal;
+}
+select optgroup {
+  font-weight: 700;
+}
+select option:disabled {
+  color: var(--suave);
+}

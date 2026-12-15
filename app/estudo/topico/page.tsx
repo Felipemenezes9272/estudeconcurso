@@ -30,6 +30,16 @@ export default async function EstudoPorTopicoPage({
   const opcoes = await listarTopicosParaSelecao(supabase);
   const escolhido = opcoes.find((o) => o.id === id);
 
+  // Agrupa por matéria: o texto de cada opção fica curto e não é cortado na caixa de seleção.
+  const mapaGrupos = new Map<string, { id: string; nome: string }[]>();
+  for (const o of opcoes) {
+    const [materia, ...resto] = o.rotulo.split(" › ");
+    const lista = mapaGrupos.get(materia) ?? [];
+    lista.push({ id: o.id, nome: resto.join(" › ") || o.rotulo });
+    mapaGrupos.set(materia, lista);
+  }
+  const grupos = [...mapaGrupos.entries()];
+
   const seletor = (
     <form method="get" className="row">
       <label style={{ flex: 1, minWidth: 220 }}>
@@ -38,10 +48,14 @@ export default async function EstudoPorTopicoPage({
           <option value="" disabled>
             Escolha o tópico…
           </option>
-          {opcoes.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.rotulo}
-            </option>
+          {grupos.map(([materia, lista]) => (
+            <optgroup key={materia} label={materia}>
+              {lista.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nome}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
