@@ -67,7 +67,7 @@ export default function FormLogin({
         <h2>{criando ? "Crie o seu caderno" : "Bem-vindo de volta"}</h2>
         <p className="muted">
           {criando
-            ? "Use um e-mail e uma senha com pelo menos 6 caracteres."
+            ? "Use um e-mail e uma senha com pelo menos 8 caracteres."
             : "Entre para ver as revisões de hoje."}
         </p>
       </div>
@@ -92,7 +92,7 @@ export default function FormLogin({
               type={visivel ? "text" : "password"}
               autoComplete={criando ? "new-password" : "current-password"}
               required
-              minLength={6}
+              minLength={criando ? 8 : undefined}
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               onKeyUp={(e) => setMaiuscula(e.getModifierState("CapsLock"))}

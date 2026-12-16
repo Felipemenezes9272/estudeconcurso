@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ESQUEMA_RESPOSTA, PROMPT_EDITAL, normalizarEdital } from "@/lib/edital-ia";
 import { extrairJsonDoPdf, lerPdf } from "@/lib/gemini";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,6 +19,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para importar o edital.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "edital");
+  if (limitado) return limitado;
 
   let form: FormData;
   try {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { gerarJsonDeTexto } from "@/lib/gemini";
 import { normalizarCartoes } from "@/lib/flashcards-ia";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 150;
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para gerar os cartões.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "flashcards-ia");
+  if (limitado) return limitado;
 
   let corpo: { conteudo_id?: unknown; quantidade?: unknown };
   try {

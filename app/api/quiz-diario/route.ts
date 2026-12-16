@@ -7,6 +7,7 @@ import { tituloDoQuiz } from "@/lib/quiz";
 import { ESQUEMA_SIMULADO, normalizarSimulado } from "@/lib/simulados";
 import { ranquear } from "@/lib/prioridades";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 150;
@@ -24,6 +25,8 @@ export async function POST() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para continuar.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "quiz-diario");
+  if (limitado) return limitado;
 
   const dia = hoje();
   const titulo = tituloDoQuiz(dia);

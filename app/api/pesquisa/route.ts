@@ -3,6 +3,7 @@ import { gerarJsonDeTexto, pesquisarNaWeb } from "@/lib/gemini";
 import { ESQUEMA_MAPA, normalizarMapa } from "@/lib/mapa-mental";
 import { promptDoMapa, promptDoMetodo, ROTULO_TIPO } from "@/lib/metodos";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,6 +19,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para pesquisar.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "pesquisa");
+  if (limitado) return limitado;
 
   let corpo: { topico_id?: unknown; foco?: unknown; semWeb?: unknown; modo?: unknown; nivel?: unknown; duracao?: unknown };
   try {

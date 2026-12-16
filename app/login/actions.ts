@@ -23,8 +23,8 @@ function traduzir(mensagem: string): string {
 
 export async function criarConta(formData: FormData) {
   const senha = String(formData.get("senha") ?? "");
-  if (senha.length < 6) {
-    redirect(`/login?modo=criar&erro=${encodeURIComponent("A senha precisa ter ao menos 6 caracteres.")}`);
+  if (senha.length < 8) {
+    redirect(`/login?modo=criar&erro=${encodeURIComponent("A senha precisa ter ao menos 8 caracteres.")}`);
   }
 
   const supabase = await createClient();

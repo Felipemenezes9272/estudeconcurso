@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { gerarJsonDeTexto } from "@/lib/gemini";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para continuar.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "erros-ia");
+  if (limitado) return limitado;
 
   let corpo: { erro_id?: unknown };
   try {

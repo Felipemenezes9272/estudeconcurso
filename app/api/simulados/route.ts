@@ -10,6 +10,7 @@ import {
   type TipoSimulado,
 } from "@/lib/simulados";
 import { createClient } from "@/lib/supabase/server";
+import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return erro("Faça login para gerar simulados.", 401);
+  const limitado = await conferirLimiteIA(supabase, user.id, "simulados");
+  if (limitado) return limitado;
 
   let form: FormData;
   try {
