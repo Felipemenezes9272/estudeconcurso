@@ -43,3 +43,30 @@ export async function criarConta(formData: FormData) {
   }
   redirect("/");
 }
+
+export type EstadoSenha = { ok: boolean; mensagem: string };
+
+/** Troca a senha de quem está logado: confere a senha atual antes e valida a nova. */
+export async function alterarSenha(_anterior: EstadoSenha, formData: FormData): Promise<EstadoSenha> {
+  const atual = String(formData.get("atual") ?? "");
+  const nova = String(formData.get("nova") ?? "");
+  const confirmar = String(formData.get("confirmar") ?? "");
+
+  if (!atual || !nova || !confirmar) return { ok: false, mensagem: "Preencha os três campos." };
+  if (nova.length < 8) return { ok: false, mensagem: "A nova senha precisa ter ao menos 8 caracteres." };
+  if (nova !== confirmar) return { ok: false, mensagem: "A confirmação não é igual à nova senha." };
+  if (nova === atual) return { ok: false, mensagem: "A nova senha precisa ser diferente da atual." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { ok: false, mensagem: "Faça login de novo para trocar a senha." };
+
+  const conferencia = await supabase.auth.signInWithPassword({ email: user.email, password: atual });
+  if (conferencia.error) return { ok: false, mensagem: "A senha atual está incorreta." };
+
+  const { error } = await supabase.auth.updateUser({ password: nova });
+  if (error) return { ok: false, mensagem: traduzir(error.message) };
+  return { ok: true, mensagem: "Senha alterada. Use a nova senha no próximo login." };
+}
