@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
-export const maxDuration = 150;
+export const maxDuration = 60;
 
 const QUESTOES = 5;
 

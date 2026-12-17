@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { conferirLimiteIA } from "@/lib/limite-ia";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 const ESQUEMA = {
   type: "OBJECT",

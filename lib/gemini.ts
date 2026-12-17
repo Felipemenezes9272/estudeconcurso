@@ -303,7 +303,8 @@ export async function gerarJsonDeTexto(
       : [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
   ).filter((m, i, lista): m is string => Boolean(m) && lista.indexOf(m) === i);
 
-  const prazo = Date.now() + 120_000;
+  // Tarefas curtas: cabem em 60 s, o limite das funções gratuitas da Vercel, mesmo sem tempo estendido.
+  const prazo = Date.now() + 52_000;
   const chamar = (modelo: string, comPensamento: boolean) =>
     tentar(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`,
@@ -321,7 +322,7 @@ export async function gerarJsonDeTexto(
         }),
       },
       prazo,
-      45_000,
+      24_000,
     );
 
   let resposta: Response | null = null;
