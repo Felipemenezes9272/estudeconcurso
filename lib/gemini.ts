@@ -187,7 +187,7 @@ export async function pesquisarNaWeb(
 
   const prazo = Date.now() + 240_000;
   const chamar = (modelo: string, comPensamento: boolean) =>
-    fetch(
+    tentar(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`,
       {
         method: "POST",
@@ -200,8 +200,9 @@ export async function pesquisarNaWeb(
             ...(comPensamento ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
           },
         }),
-        signal: AbortSignal.timeout(Math.max(1_000, prazo - Date.now())),
       },
+      prazo,
+      90_000,
     );
 
   let resposta: Response | null = null;
@@ -209,13 +210,14 @@ export async function pesquisarNaWeb(
     for (const modelo of modelos) {
       resposta = await chamar(modelo, true);
       if (resposta.status === 400) resposta = await chamar(modelo, false);
-      if (![404, 429, 500, 503].includes(resposta.status)) break;
+      if (![404, 429, 500, 503, 504].includes(resposta.status)) break;
     }
   } catch {
     return falha("A pesquisa demorou demais. Tente de novo em instantes.", 504);
   }
 
   if (!resposta) return falha("Nenhum modelo do Gemini foi configurado.", 500);
+  if (resposta.status === 504) return falha("A pesquisa demorou demais. Tente de novo em instantes.", 504);
   if (!resposta.ok) {
     if (resposta.status === 429) {
       // A pesquisa na web tem cota própria (menor que a do texto). Dizemos qual limite estourou.
@@ -270,6 +272,20 @@ export async function pesquisarNaWeb(
   }
 }
 
+/**
+ * fetch com prazo por tentativa: se um modelo trava, a tentativa vira 504 e o próximo modelo ainda tem tempo,
+ * em vez de um único modelo lento consumir o prazo inteiro.
+ */
+async function tentar(url: string, init: RequestInit, prazoGeral: number, porTentativaMs: number): Promise<Response> {
+  const restante = prazoGeral - Date.now();
+  if (restante < 1_500) return new Response(null, { status: 504 });
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(Math.min(porTentativaMs, restante)) });
+  } catch {
+    return new Response(null, { status: 504 });
+  }
+}
+
 /** Gera JSON a partir de um texto (sem PDF e sem pesquisa na web). */
 export async function gerarJsonDeTexto(
   prompt: string,
@@ -289,7 +305,7 @@ export async function gerarJsonDeTexto(
 
   const prazo = Date.now() + 120_000;
   const chamar = (modelo: string, comPensamento: boolean) =>
-    fetch(
+    tentar(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`,
       {
         method: "POST",
@@ -303,8 +319,9 @@ export async function gerarJsonDeTexto(
             ...(comPensamento ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
           },
         }),
-        signal: AbortSignal.timeout(Math.max(1_000, prazo - Date.now())),
       },
+      prazo,
+      45_000,
     );
 
   let resposta: Response | null = null;
@@ -312,12 +329,13 @@ export async function gerarJsonDeTexto(
     for (const modelo of modelos) {
       resposta = await chamar(modelo, true);
       if (resposta.status === 400) resposta = await chamar(modelo, false);
-      if (![404, 429, 500, 503].includes(resposta.status)) break;
+      if (![404, 429, 500, 503, 504].includes(resposta.status)) break;
     }
   } catch {
     return falha("O Gemini demorou demais. Tente de novo em instantes.", 504);
   }
   if (!resposta) return falha("Nenhum modelo do Gemini foi configurado.", 500);
+  if (resposta.status === 504) return falha("O Gemini demorou demais. Tente de novo em instantes.", 504);
   if (!resposta.ok) {
     if (resposta.status === 429) return falha("Limite gratuito do Gemini atingido por agora. Aguarde alguns minutos e tente de novo.", 429);
     if (resposta.status === 500 || resposta.status === 503) return falha("O Gemini está sobrecarregado neste momento. Tente de novo em alguns minutos.", 503);
