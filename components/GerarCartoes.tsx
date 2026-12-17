@@ -4,7 +4,18 @@ import { useState } from "react";
 import { criarFlashcardsEmLote } from "@/app/actions";
 import type { CartaoIA } from "@/lib/flashcards-ia";
 
-export default function GerarCartoes({ conteudoId, topicoId }: { conteudoId: string; topicoId: string }) {
+export default function GerarCartoes({
+  conteudoId,
+  topicoId,
+  comFoco = false,
+}: {
+  /** Se vier, os cartões saem desse conteúdo salvo; senão, direto do tópico. */
+  conteudoId?: string;
+  topicoId: string;
+  /** Mostra um campo opcional para dizer o que enfatizar (só quando gera direto do tópico). */
+  comFoco?: boolean;
+}) {
+  const [foco, setFoco] = useState("");
   const [quantidade, setQuantidade] = useState("10");
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
@@ -18,7 +29,11 @@ export default function GerarCartoes({ conteudoId, topicoId }: { conteudoId: str
       const resposta = await fetch("/api/flashcards-ia", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conteudo_id: conteudoId, quantidade: Number(quantidade) }),
+        body: JSON.stringify(
+          conteudoId
+            ? { conteudo_id: conteudoId, quantidade: Number(quantidade) }
+            : { topico_id: topicoId, foco, quantidade: Number(quantidade) },
+        ),
       });
       const json = (await resposta.json().catch(() => ({}))) as { erro?: string; cartoes?: CartaoIA[] };
       if (!resposta.ok || !json.cartoes) {
@@ -47,6 +62,18 @@ export default function GerarCartoes({ conteudoId, topicoId }: { conteudoId: str
             Nº de cartões
             <input type="number" min={3} max={20} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} disabled={gerando} />
           </label>
+          {comFoco && !conteudoId && (
+            <label style={{ flex: 1, minWidth: 200 }}>
+              Enfoque (opcional)
+              <input
+                value={foco}
+                maxLength={200}
+                placeholder="Ex.: só exceções e pegadinhas"
+                onChange={(e) => setFoco(e.target.value)}
+                disabled={gerando}
+              />
+            </label>
+          )}
           <button type="button" onClick={gerar} disabled={gerando}>
             {gerando ? "Gerando cartões…" : "Gerar flashcards com IA"}
           </button>

@@ -1,4 +1,5 @@
 import FiltroTopico from "@/components/FiltroTopico";
+import GerarCartoesPorTopico from "@/components/GerarCartoesPorTopico";
 import FlashcardsView, { type LinhaCartao } from "@/components/FlashcardsView";
 import { listarTopicosParaSelecao } from "@/lib/consultas";
 import { hoje } from "@/lib/datas";
@@ -32,6 +33,7 @@ export default async function FlashcardsPage({
       {foco && (
         <FiltroTopico rotulo={foco.rotulo} limparHref="/flashcards" voltarHref={`/estudo/topico?topico=${foco.id}`} />
       )}
+    <GerarCartoesPorTopico topicos={topicos} inicial={foco?.id ?? (topicos.some((t) => t.id === topico) ? topico : undefined)} />
     <FlashcardsView
       cartoes={cartoes}
       topicos={topicos}

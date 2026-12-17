@@ -95,6 +95,7 @@ Ainda fora do projeto, de propósito: notificações no celular (push) e modo of
 - **Confiança antes de responder:** nos simulados, marque Chutei / Em dúvida / Tenho certeza em cada questão. O resultado mostra quatro quadrantes (acertou com certeza, acerto frágil, errou sabendo, errou com certeza); erros com certeza vão para o caderno de erros e a calibragem aparece nos relatórios. SQL: `supabase/fase17_confianca.sql`.
 - **Plano até a prova:** em Estudo > Plano até a prova. Informe a data, os dias da semana e os minutos por dia; o sistema distribui os tópicos que faltam por prioridade, reserva dias de revisão final e avisa se não cabe. É recalculado a cada visita. SQL: `supabase/fase18_plano_prova.sql`.
 - **Segurança:** cabeçalhos de segurança em todas as páginas, senha com no mínimo 8 caracteres ao criar conta, limite de 40 chamadas de IA por hora por pessoa (protege a cota gratuita do Gemini; SQL: `supabase/fase19_limite_ia.sql`) e PDFs limitados a 4 MB e verificados antes de irem à IA. Em Configurações há "Alterar senha" (pede a senha atual).
+- **Flashcards com IA por tópico:** em "Estudo por tópico" e em Cartões, escolha um tópico do edital (com enfoque opcional) e a IA gera os cartões sem precisar de conteúdo salvo; ela evita repetir cartões que você já tem e você revisa antes de salvar.
 
 ## Como colocar para rodar
 

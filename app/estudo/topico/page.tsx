@@ -193,6 +193,14 @@ export default async function EstudoPorTopicoPage({
         <PesquisaIA topicoId={escolhido.id} />
       </section>
 
+      <section className="card">
+        <h2>Flashcards deste tópico</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          A IA cria cartões de pergunta e resposta direto deste tópico, sem precisar salvar um conteúdo antes. Você revisa e guarda só os que quiser; confira as respostas, pois a IA pode errar.
+        </p>
+        <GerarCartoes topicoId={escolhido.id} comFoco />
+      </section>
+
       {conteudos.length > 0 && (
         <section className="card">
           <h2>Conteúdos salvos</h2>
